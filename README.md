@@ -20,14 +20,14 @@ Notas, código y ejercicios del curso de Ciencia de Datos. Cada módulo correspo
 
 | # | Módulo | Página | Notebook |
 |---|--------|--------|----------|
-| 01 | NumPy | [numpy.html](docs/numpy.html) | [numpy.ipynb](notebooks/numpy.ipynb) |
-| 02 | Visualización de Datos | [visualizacion.html](docs/visualizacion.html) | [matplotlib.ipynb](notebooks/matplotlib.ipynb) |
-| 03 | Análisis Exploratorio (EDA) | [eda.html](docs/eda.html) | [notebook.ipynb](notebooks/notebook.ipynb) |
-| 04 | Regresión Lineal Simple | [regresion-simple.html](docs/regresion-simple.html) | [regresion.ipynb](notebooks/regresion.ipynb) |
-| 05 | Gradiente Descendente | [gradiente.html](docs/gradiente.html) | [gradiente.ipynb](notebooks/gradiente.ipynb) |
-| 06 | Regresión con Statsmodels | [regresion-statsmodels.html](docs/regresion-statsmodels.html) | [regresion_lib.ipynb](notebooks/regresion_lib.ipynb) |
-| 07 | Regresión Avanzada | [regresion-avanzada.html](docs/regresion-avanzada.html) | [regresion_final.ipynb](notebooks/regresion_final.ipynb) |
-| 08 | Pruebas de Hipótesis | [pruebas-hipotesis.html](docs/pruebas-hipotesis.html) | [pruebas_hipotesis.ipynb](notebooks/pruebas_hipotesis.ipynb) |
+| 01 | NumPy | [numpy.html](docs/numpy.html) | [numpy.ipynb](notebooks/fundamentos/numpy.ipynb) |
+| 02 | Visualización de Datos | [visualizacion.html](docs/visualizacion.html) | [matplotlib.ipynb](notebooks/fundamentos/matplotlib.ipynb) |
+| 03 | Análisis Exploratorio (EDA) | [eda.html](docs/eda.html) | [notebook.ipynb](notebooks/eda/notebook.ipynb) |
+| 04 | Regresión Lineal Simple | [regresion-simple.html](docs/regresion-simple.html) | [regresion.ipynb](notebooks/regresion/regresion.ipynb) |
+| 05 | Gradiente Descendente | [gradiente.html](docs/gradiente.html) | [gradiente.ipynb](notebooks/regresion/gradiente.ipynb) |
+| 06 | Regresión con Statsmodels | [regresion-statsmodels.html](docs/regresion-statsmodels.html) | [regresion_lib.ipynb](notebooks/regresion/regresion_lib.ipynb) |
+| 07 | Regresión Avanzada | [regresion-avanzada.html](docs/regresion-avanzada.html) | [regresion_final.ipynb](notebooks/regresion/regresion_final.ipynb) |
+| 08 | Pruebas de Hipótesis | [pruebas-hipotesis.html](docs/pruebas-hipotesis.html) | [pruebas_hipotesis.ipynb](notebooks/estadistica/pruebas_hipotesis.ipynb) |
 | — | Ejercicios Prácticos | [ejercicios.html](docs/ejercicios.html) | [ejercicios_practicos.ipynb](notebooks/ejercicios/ejercicios_practicos.ipynb) |
 
 ## Instalación
