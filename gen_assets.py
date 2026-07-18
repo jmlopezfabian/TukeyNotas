@@ -724,6 +724,133 @@ def gen_problemas_regresion():
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# MÓDULO: regresion-logistica
+# ──────────────────────────────────────────────────────────────────────────────
+def gen_regresion_logistica():
+    D = Path("docs/assets/regresion-logistica")
+    D.mkdir(parents=True, exist_ok=True)
+
+    df = pd.read_csv("data/csvs/examenes.csv")
+    df["aprueba"] = (df["exam_score"] >= 60).astype(int)
+    x = df["study_hours"].values
+    y = df["aprueba"].values
+
+    def sigmoide(z):
+        return 1 / (1 + np.exp(-z))
+
+    def logistic_loss(y_real, y_pred):
+        y_pred = np.clip(y_pred, 1e-15, 1 - 1e-15)
+        return -np.mean(y_real * np.log(y_pred) + (1 - y_real) * np.log(1 - y_pred))
+
+    # --- sigmoide.png ---
+    z = np.linspace(-10, 10, 200)
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    ax.plot(z, sigmoide(z), color=ACCENT, linewidth=2.5)
+    ax.axhline(0.5, color=TEXT3, linestyle=":", linewidth=1)
+    ax.axvline(0, color=TEXT3, linestyle=":", linewidth=1)
+    ax.scatter([0], [0.5], color=RED, zorder=5, s=40)
+    ax.set_title("Función sigmoide  f(z) = 1 / (1 + e⁻ᶻ)", fontsize=12)
+    ax.set_xlabel("z = mx + b")
+    ax.set_ylabel("f(z)")
+    ax.set_ylim(-0.05, 1.05)
+    ax.grid(True)
+    save(D / "sigmoide.png")
+
+    # --- costo-ramas.png ---
+    f = np.linspace(1e-4, 1 - 1e-4, 400)
+    costo_y1 = -np.log(f)
+    costo_y0 = -np.log(1 - f)
+
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.plot(f, costo_y1, color="#5ecf8a", linewidth=2.2, label="y = 1   →   −log(f(x))")
+    ax.plot(f, costo_y0, color=ACCENT, linewidth=2.2, label="y = 0   →   −log(1 − f(x))")
+    ax.set_ylim(0, 6)
+    ax.set_xlabel("f(x) → ŷ  (predicción)")
+    ax.set_ylabel("Costo")
+    ax.set_title("Costo de cada observación según su clase real", fontsize=12)
+    ax.legend()
+    ax.grid(True)
+    save(D / "costo-ramas.png")
+
+    # --- costo-busqueda-b.png (réplica de la celda vista en clase) ---
+    m_fijo = 4
+    busqueda_b = np.linspace(-50, 50, 500)
+    costos = [logistic_loss(y, sigmoide(m_fijo * x + b)) for b in busqueda_b]
+
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    ax.plot(busqueda_b, costos, color=ACCENT, linewidth=2)
+    ax.set_title(f"Log Loss en función de b  (m = {m_fijo} fijo)", fontsize=12)
+    ax.set_xlabel("b")
+    ax.set_ylabel("Costo (logistic loss)")
+    ax.grid(True)
+    save(D / "costo-busqueda-b.png")
+
+    # --- comparacion-logistic-ecm.png ---
+    costos_ecm = [((y - sigmoide(m_fijo * x + b)) ** 2).mean() for b in busqueda_b]
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+    fig.suptitle("¿Por qué no usar el ECM sobre la sigmoide?", fontsize=12)
+
+    axes[0].plot(busqueda_b, costos, color=ACCENT, linewidth=2)
+    axes[0].set_title("Log Loss")
+    axes[0].set_xlabel("b")
+    axes[0].set_ylabel("Costo")
+    axes[0].grid(True)
+
+    axes[1].plot(busqueda_b, costos_ecm, color=RED, linewidth=2)
+    axes[1].set_title("ECM")
+    axes[1].set_xlabel("b")
+    axes[1].set_ylabel("Costo")
+    axes[1].grid(True)
+
+    plt.tight_layout()
+    save(D / "comparacion-logistic-ecm.png")
+
+    # --- convergencia-gradiente.png ---
+    def grad_m(m, b, alpha):
+        y_pred = sigmoide(m * x + b)
+        return m - alpha * (-(1 / len(x)) * ((y - y_pred) * x).sum())
+
+    def grad_b(m, b, alpha):
+        y_pred = sigmoide(m * x + b)
+        return b - alpha * (-(1 / len(x)) * (y - y_pred).sum())
+
+    m_act, b_act, alpha = 0.0, 0.0, 0.1
+    historial = []
+    for _ in range(2000):
+        y_pred = sigmoide(m_act * x + b_act)
+        historial.append(logistic_loss(y, y_pred))
+        m_nuevo = grad_m(m_act, b_act, alpha)
+        b_nuevo = grad_b(m_act, b_act, alpha)
+        m_act, b_act = m_nuevo, b_nuevo
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+    fig.suptitle("Gradiente descendente: regresión logística", fontsize=12)
+
+    axes[0].plot(historial, color=ACCENT, linewidth=1.5)
+    axes[0].set_title("Log Loss por iteración")
+    axes[0].set_xlabel("Iteración")
+    axes[0].set_ylabel("Log Loss")
+    axes[0].grid(True)
+
+    x_line = np.linspace(x.min(), x.max(), 200)
+    axes[1].scatter(x, y, color=TEXT2, alpha=0.25, s=14, label="Datos (aprueba)")
+    axes[1].plot(x_line, sigmoide(m_act * x_line + b_act), color=RED, linewidth=2.2,
+                 label=f"ŷ = σ({m_act:.2f}x + {b_act:.2f})")
+    axes[1].axhline(0.5, color=TEXT3, linestyle=":", linewidth=1)
+    axes[1].set_title("Sigmoide ajustada")
+    axes[1].set_xlabel("Horas de estudio")
+    axes[1].set_ylabel("Probabilidad de aprobar")
+    axes[1].legend(fontsize=8)
+    axes[1].grid(True)
+
+    plt.tight_layout()
+    save(D / "convergencia-gradiente.png")
+
+    print("→ regresion-logistica: OK")
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # MAIN
 # ──────────────────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
@@ -736,4 +863,5 @@ if __name__ == "__main__":
     gen_eda()
     gen_pruebas_hipotesis()
     gen_problemas_regresion()
+    gen_regresion_logistica()
     print("\nListo. Todas las imágenes generadas.")

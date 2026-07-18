@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regresión Logística — Clases DS Tukey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+<style>
+  :root{--bg:#0f0f11;--bg-alt:#17171b;--border:#2a2a30;--accent:#6c7fea;--accent-dim:rgba(108,127,234,.1);--text:#e2e2e8;--text-2:#8a8a9a;--text-3:#525260}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:15px}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  nav{border-bottom:1px solid var(--border);padding:0 2.5rem;height:52px;display:flex;align-items:center;position:sticky;top:0;background:var(--bg);z-index:100}
+  .nav-left{display:flex;align-items:center;gap:10px;font-size:13px}
+  .nav-left a{color:var(--text-2)}.nav-left a:hover{color:var(--text);text-decoration:none}
+  .nav-sep{color:var(--text-3)}.nav-current{color:var(--text);font-weight:500}
+  /* LAYOUT */
+  .wrap{display:flex;justify-content:center;gap:2rem;max-width:1020px;margin:0 auto;padding:48px 2.5rem 80px}
+  /* SIDEBAR */
+  .toc-sidebar{flex:0 0 210px;position:sticky;top:72px;align-self:flex-start;max-height:calc(100vh - 90px);overflow-y:auto;padding-top:2rem;font-family:'Inter',sans-serif;font-size:.78rem;line-height:1.5}
+  .toc-sidebar h2{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin:0 0 .75rem}
+  .toc-sidebar ol{margin:0;padding:0 0 0 1rem;list-style:decimal}
+  .toc-sidebar ol ol{margin-top:.2rem;font-size:.95em}
+  .toc-sidebar li{margin:.3rem 0}
+  .toc-sidebar a{color:var(--text-2);text-decoration:none;transition:color .15s}
+  .toc-sidebar a:hover,.toc-sidebar a.active{color:var(--accent)}
+  /* CONTENT */
+  .content{flex:1;min-width:0}
+  .page-head{padding-bottom:28px;border-bottom:1px solid var(--border);margin-bottom:40px}
+  .page-mod{font-size:11px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;font-family:'JetBrains Mono',monospace}
+  h1{font-size:1.85rem;font-weight:700;letter-spacing:-.4px;line-height:1.2;color:var(--text)}
+  .lead{margin-top:12px;color:var(--text-2);font-size:.95rem;line-height:1.75}
+  h2{font-size:1.15rem;font-weight:700;letter-spacing:-.2px;color:var(--text);margin:44px 0 14px}
+  h3{font-size:.95rem;font-weight:600;color:var(--text);margin:26px 0 10px}
+  p{color:var(--text-2);margin-bottom:14px}
+  ul,ol{padding-left:1.4em;margin-bottom:14px;color:var(--text-2)}li{margin-bottom:5px}
+  strong{color:var(--text);font-weight:600}
+  code{font-family:'JetBrains Mono',monospace;font-size:.82em;background:var(--bg-alt);padding:2px 5px;border-radius:4px;border:1px solid var(--border);color:#c9d1d9}
+  pre{margin:18px 0;border-radius:8px;border:1px solid var(--border);overflow-x:auto}
+  pre code{background:none;border:none;padding:0;font-size:.83rem;line-height:1.65}
+  .def{border-left:2px solid var(--accent);background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .def .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .def p{margin:0;font-size:.9rem}
+  .warn{border-left:2px solid #ea6c6c;background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .warn .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#ea6c6c;margin-bottom:6px}
+  .warn p{margin:0;font-size:.9rem}
+  .formula{background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:18px 22px;margin:18px 0;text-align:center;overflow-x:auto;color:var(--text)}
+  .formula-steps .formula{margin:10px 0}
+  details{border:1px solid var(--border);border-radius:8px;margin:18px 0;overflow:hidden}
+  details.ex{border-left:2px solid var(--accent)}details.dive{border-left:2px solid var(--text-3)}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;font-size:.875rem;color:var(--text-2);display:flex;align-items:center;gap:8px;list-style:none;background:var(--bg-alt);user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";color:var(--accent);transition:transform .2s;font-size:.75rem}
+  details[open] summary::before{transform:rotate(90deg)}
+  details[open] summary{color:var(--text)}
+  .dbody{padding:16px 18px;border-top:1px solid var(--border)}
+  .dbody>*:last-child{margin-bottom:0}
+  .tag{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--text-3);margin-right:4px}
+  .fig{margin:22px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg-alt)}
+  .fig img{display:block;width:100%;height:auto}
+  .fig-caption{padding:8px 14px;font-size:.78rem;color:var(--text-3);border-top:1px solid var(--border)}
+  .nb-ref{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:.85rem;flex-wrap:wrap}
+  .nb-label{font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3);background:var(--bg-alt);border:1px solid var(--border);padding:3px 8px;border-radius:4px}
+  .nb-refs{margin-bottom:40px}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.85rem}
+  th,td{padding:8px 12px;border:1px solid var(--border);text-align:left;color:var(--text-2)}
+  th{background:var(--bg-alt);color:var(--text);font-weight:600}
+  @media(max-width:860px){.toc-sidebar{display:none}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <a href="../index.html">Inicio</a>
+    <span class="nav-sep">/</span>
+    <span class="nav-current">Regresión Logística</span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <aside class="toc-sidebar">
+    <h2>Contenido</h2>
+    <ol>
+      <li><a href="#intro">Motivación</a></li>
+      <li><a href="#sigmoide">La función sigmoide</a></li>
+      <li><a href="#por-que-no-ecm">¿Por qué no usar el ECM?</a></li>
+      <li><a href="#costo-por-clase">Costo según la clase real</a></li>
+      <li><a href="#formula-general">Fórmula general: Log Loss</a></li>
+      <li><a href="#clip">Evitar log(0): clipping</a></li>
+      <li><a href="#gradiente">Gradiente descendente</a></li>
+      <li><a href="#derivacion">Derivación del gradiente</a></li>
+      <li><a href="#implementacion">Implementación y convergencia</a></li>
+    </ol>
+  </aside>
+
+  <main class="content">
+    <div class="page-head">
+      <div class="page-mod">12 — regresión logística</div>
+      <h1>Regresión Logística</h1>
+      <p class="lead">Adaptación del enfoque de regresión (sigmoide + gradiente descendente) a problemas de <strong>clasificación binaria</strong>. El núcleo del tema es reemplazar el ECM por una función de costo — el <em>Log Loss</em> — diseñada específicamente para penalizar predicciones de probabilidad, y volver a derivar el gradiente descendente para este nuevo costo.</p>
+    </div>
+
+    <div class="nb-refs">
+      <div class="nb-ref">
+        <span class="nb-label">Notebook</span>
+        <a href="https://github.com/jmlopezfabian/Introduccion-DS-Tukey/blob/main/notebooks/regresion_logistica/regresion_logistica.ipynb" target="_blank">notebooks/regresion_logistica/regresion_logistica.ipynb</a>
+      </div>
+      <div class="nb-ref">
+        <span class="nb-label">Notebook</span>
+        <a href="https://github.com/jmlopezfabian/Introduccion-DS-Tukey/blob/main/notebooks/regresion_logistica/regresion_logistica2.ipynb" target="_blank">notebooks/regresion_logistica/regresion_logistica2.ipynb</a>
+      </div>
+    </div>
+
+    <h2 id="intro">Motivación: de regresión a clasificación</h2>
+    <p>Hasta ahora \(\hat{y} = mx + b\) predecía un número continuo (una calificación). Pero muchas preguntas son binarias: <strong>¿aprueba o no aprueba?</strong> Usando el mismo dataset de exámenes, se construye la etiqueta:</p>
+    <pre><code class="language-python">def aprueba(x):
+    if x >= 60:
+        return 1
+    else:
+        return 0
+
+df["aprueba"] = df["exam_score"].apply(aprueba)
+X = df["study_hours"].values
+y = df["aprueba"].values</code></pre>
+    <p>El problema: una recta \(mx+b\) no está acotada entre 0 y 1, así que no puede interpretarse como una probabilidad. Se necesita una función que "aplaste" cualquier valor real al rango \((0,1)\).</p>
+
+    <h2 id="sigmoide">La función sigmoide</h2>
+    <p>La función sigmoide toma el resultado de la parte lineal \(z = mx+b\) y lo convierte en un valor entre 0 y 1:</p>
+    <div class="formula">
+      \[ f(x_i) = \frac{1}{1+e^{-z}} \,, \qquad z = mx_i + b \]
+    </div>
+    <div class="fig">
+      <img src="assets/regresion-logistica/sigmoide.png" alt="Función sigmoide f(z) = 1/(1+e^-z)">
+      <div class="fig-caption">La sigmoide comprime cualquier \(z \in (-\infty,\infty)\) al rango \((0,1)\). En \(z=0\) vale exactamente 0.5 — el punto de corte natural entre las dos clases.</div>
+    </div>
+    <p>El resultado \(\hat{y} = f(x_i)\) se interpreta como la <strong>probabilidad estimada</strong> de que \(y_i = 1\).</p>
+
+    <h2 id="por-que-no-ecm">¿Por qué no usar el ECM?</h2>
+    <p>El primer intento natural sería reutilizar el Error Cuadrático Medio, solo que comparando \(y\) contra la sigmoide en vez de contra la recta. Buscando el valor de <code>b</code> que minimiza cada costo (con <code>m</code> fijo) se observa el problema:</p>
+    <div class="fig">
+      <img src="assets/regresion-logistica/comparacion-logistic-ecm.png" alt="Comparación entre Log Loss y ECM al variar b">
+      <div class="fig-caption">Ambas curvas tienen un mínimo, pero el ECM (derecha) se <strong>aplana</strong> muy rápido lejos del óptimo — el gradiente ahí es casi cero y el entrenamiento avanza a paso de tortuga. El Log Loss (izquierda) mantiene una pendiente fuerte incluso lejos del mínimo, lo que le da al gradiente descendente una señal clara hacia dónde moverse.</div>
+    </div>
+    <p>Además, el ECM sobre una sigmoide deja de ser una función convexa de \(m\) y \(b\) en el caso general, lo que puede generar mínimos locales. Por eso se define una función de costo pensada específicamente para probabilidades: el <strong>Log Loss</strong>.</p>
+
+    <h2 id="costo-por-clase">Costo según la clase real</h2>
+    <p>La idea del Log Loss es simple: <strong>castigar fuerte</strong> cuando el modelo está muy seguro y se equivoca, y castigar poco cuando está seguro y acierta. Como \(y_i\) solo puede ser 0 o 1, se definen dos ramas:</p>
+    <div class="formula">
+      \[ \text{costo}_i = \begin{cases} -\log\big(f(x_i)\big) & \text{si } y_i = 1 \\[4pt] -\log\big(1-f(x_i)\big) & \text{si } y_i = 0 \end{cases} \]
+    </div>
+    <div class="fig">
+      <img src="assets/regresion-logistica/costo-ramas.png" alt="Costo -log(f(x)) para y=1 y -log(1-f(x)) para y=0">
+      <div class="fig-caption">Rama verde (\(y_i=1\)): el costo tiende a 0 cuando la predicción se acerca a 1, y explota cuando se acerca a 0. Rama azul (\(y_i=0\)): exactamente el espejo. En ambos casos, entre más lejos esté la predicción de la clase real, mayor el castigo — y ese castigo crece sin límite, no de forma cuadrática como en el ECM.</div>
+    </div>
+    <div class="def">
+      <div class="def-label">Lectura de la gráfica</div>
+      <p>Si el valor real es \(y_i=1\) y el modelo predice \(f(x_i) \to 0\) (muy seguro de lo contrario), \(-\log(f(x_i)) \to +\infty\): un error grave y confiado se paga carísimo. Si predice \(f(x_i)\to 1\) (acierta con confianza), el costo \(\to 0\).</p>
+    </div>
+
+    <h2 id="formula-general">Fórmula general: Log Loss</h2>
+    <p>Las dos ramas se pueden combinar en una sola expresión, aprovechando que \(y_i\) actúa como interruptor: cuando \(y_i=1\) desaparece el segundo término, y cuando \(y_i=0\) desaparece el primero.</p>
+    <div class="formula">
+      \[ \text{costo}_i = -y_i \log\big(f(x_i)\big) - (1-y_i)\log\big(1-f(x_i)\big) \]
+    </div>
+    <table>
+      <tr><th>Si \(y_i = 1\)</th><td>\(\text{costo}_i = -1\cdot\log(f(x_i)) - 0 = -\log(f(x_i))\) ✓</td></tr>
+      <tr><th>Si \(y_i = 0\)</th><td>\(\text{costo}_i = -0 - 1\cdot\log(1-f(x_i)) = -\log(1-f(x_i))\) ✓</td></tr>
+    </table>
+    <p>Promediando sobre las \(n\) observaciones se obtiene la función de costo completa, <strong>Log Loss</strong> (o <em>binary cross-entropy</em>):</p>
+    <div class="formula">
+      \[ \text{Log Loss} = -\frac{1}{n}\sum_{i=1}^{n}\Big[\, y_i\log(\hat{y}_i) + (1-y_i)\log(1-\hat{y}_i) \,\Big] \]
+    </div>
+    <pre><code class="language-python">def sigmoide(x: np.array, m: float, b: float) -> np.array:
+    return 1 / (1 + np.exp(- (m * x + b)))
+
+def logistic_loss(y_real: np.array, y_pred: np.array) -> float:
+    y_pred = np.clip(y_pred, 1e-15, 1 - 1e-15)  # Evitar log(0) y log(1)
+    return -np.mean(y_real * np.log(y_pred) + (1 - y_real) * np.log(1 - y_pred))</code></pre>
+    <p>Igual que con el ECM, se puede barrer un rango de valores de <code>b</code> (con <code>m</code> fijo) y graficar el costo resultante para confirmar que existe un mínimo claro:</p>
+    <div class="fig">
+      <img src="assets/regresion-logistica/costo-busqueda-b.png" alt="Log Loss en función de b, con m=4 fijo">
+      <div class="fig-caption">Barrido de <code>b</code> entre -50 y 50 con <code>m=4</code> fijo — la misma búsqueda hecha en clase. La curva tiene un solo mínimo, lo que confirma que el gradiente descendente puede converger de forma estable.</div>
+    </div>
+
+    <h2 id="clip">Evitar log(0): clipping</h2>
+    <p>El Log Loss tiene un problema numérico: si la sigmoide predice exactamente 0 o 1, aparece un \(\log(0)\), que es indefinido (\(-\infty\)):</p>
+    <div class="formula">
+      \[ \lim_{f(x)\to 0} -\log\big(f(x)\big) = +\infty \qquad\qquad \lim_{f(x)\to 1} -\log\big(1-f(x)\big) = +\infty \]
+    </div>
+    <div class="warn">
+      <div class="def-label">Regla práctica</div>
+      <p>Nunca dejar que \(f(z)\) sea exactamente 1 o 0. En la práctica esto casi nunca ocurre matemáticamente (la sigmoide solo se acerca asintóticamente), pero el punto flotante de una computadora sí puede redondear a exactamente 0.0 o 1.0 y romper el cálculo.</p>
+    </div>
+    <p>La solución es <code>np.clip</code>: recorta las predicciones a un rango ligeramente interior, como \([10^{-15},\ 1-10^{-15}]\):</p>
+    <pre><code class="language-python">valores_test = np.array([0, 0, 0, 1, 1, 1, 0.5])
+valores_clip = np.clip(valores_test, 1e-15, 1 - 1e-15)
+
+print("Valores originales:", valores_test)
+print("Valores clip:", valores_clip)
+# Valores originales: [0.  0.  0.  1.  1.  1.  0.5]
+# Valores clip:       [1.e-15 1.e-15 1.e-15 1.e+00 1.e+00 1.e+00 5.e-01]</code></pre>
+    <p>Con eso, en vez de <code>log(0)</code> se calcula algo como <code>log(1e-15)</code>: un número muy grande y negativo, pero finito y manejable.</p>
+
+    <h2 id="gradiente">Gradiente descendente para regresión logística</h2>
+    <p>La regla de actualización es idéntica en forma a la de regresión lineal — cambia únicamente la función que se deriva:</p>
+    <div class="formula">
+      \[ m \rightarrow m - \alpha \frac{\partial}{\partial m}\text{Log Loss}(m,b) \]
+      \[ b \rightarrow b - \alpha \frac{\partial}{\partial b}\text{Log Loss}(m,b) \]
+    </div>
+
+    <h2 id="derivacion">Derivación del gradiente</h2>
+    <p>Para derivar \(\partial \text{Log Loss} / \partial m\) hace falta la regla de la cadena, porque <code>m</code> influye en el costo a través de dos pasos intermedios: primero define \(z=mx+b\), y \(z\) define \(\hat{y}=f(z)\).</p>
+    <div class="formula-steps">
+      <div class="formula">
+        \[ \frac{\partial\, \text{Log Loss}}{\partial m} = \frac{\partial \mathcal{L}}{\partial \hat{y}} \cdot \frac{\partial \hat{y}}{\partial z} \cdot \frac{\partial z}{\partial m} \,, \qquad \hat{y} = \frac{1}{1+e^{-z}} \,,\ \ z = mx+b \]
+      </div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Paso 1 — regla de la cadena de tres factores</p>
+
+      <div class="formula">
+        \[ = -\frac{1}{n}\sum_{i=1}^n \left[ \frac{y_i}{\hat{y}_i} - \frac{1-y_i}{1-\hat{y}_i} \right] \cdot \big[\hat{y}_i(1-\hat{y}_i)\big] \cdot x_i \]
+      </div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Paso 2 — se sustituye \(\partial\mathcal{L}/\partial\hat{y}\) (derivada del log) y \(\partial\hat{y}/\partial z = \hat{y}(1-\hat{y})\) (derivada de la sigmoide)</p>
+
+      <div class="formula">
+        \[ = -\frac{1}{n}\sum_{i=1}^n \Big[\, y_i(1-\hat{y}_i) - (1-y_i)\hat{y}_i \,\Big]\, x_i \]
+      </div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Paso 3 — el factor \(\hat{y}_i(1-\hat{y}_i)\) se cancela con los denominadores \(\hat{y}_i\) y \((1-\hat{y}_i)\)</p>
+
+      <div class="formula">
+        \[ = -\frac{1}{n}\sum_{i=1}^n \big[\, y_i - \hat{y}_i \,\big]\, x_i \]
+      </div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Paso 4 — al expandir, \(y_i\hat{y}_i\) y \(-y_i\hat{y}_i\) se cancelan entre sí</p>
+    </div>
+
+    <p>El mismo desarrollo para <code>b</code> es más corto porque \(\partial z/\partial b = 1\). El resultado final, sorprendentemente simple:</p>
+    <div class="formula">
+      \[ \frac{\partial \mathcal{L}}{\partial m} = -\frac{1}{n}\sum_{i=1}^{n}\big(y_i-\hat{y}_i\big)\,x_i \qquad\qquad \frac{\partial \mathcal{L}}{\partial b} = -\frac{1}{n}\sum_{i=1}^{n}\big(y_i-\hat{y}_i\big) \]
+    </div>
+
+    <details class="dive">
+      <summary><span class="tag">Profundización</span> La misma fórmula que en regresión lineal</summary>
+      <div class="dbody">
+        <p>El gradiente del ECM en regresión lineal simple tenía exactamente esta forma: \(\frac{2}{n}\sum x_i(\hat{y}_i - y_i)\). El Log Loss llega, tras toda la derivación con logaritmos y la regla de la cadena, a esa misma expresión \((y_i - \hat{y}_i)\cdot x_i\) — solo que ahora \(\hat{y}_i\) es la salida de la sigmoide en vez de la recta. No es coincidencia: el Log Loss fue diseñado (junto con la sigmoide) precisamente para que esta cancelación ocurra y el gradiente quede así de limpio.</p>
+      </div>
+    </details>
+
+    <h2 id="implementacion">Implementación y convergencia</h2>
+    <p>Con las derivadas ya resueltas, el ciclo de entrenamiento es el mismo patrón de siempre: predecir, medir costo, actualizar parámetros, repetir.</p>
+    <pre><code class="language-python">def sigmoide(x, m, b):
+    return 1 / (1 + np.exp(-(m * x + b)))
+
+def gradiente_m(m, b, alpha, x, y):
+    y_pred = sigmoide(x, m, b)
+    grad = -(1 / len(x)) * ((y - y_pred) * x).sum()
+    return m - alpha * grad
+
+def gradiente_b(m, b, alpha, x, y):
+    y_pred = sigmoide(x, m, b)
+    grad = -(1 / len(x)) * (y - y_pred).sum()
+    return b - alpha * grad
+
+m, b, alpha = 0.0, 0.0, 0.1
+historial = []
+
+for i in range(2000):
+    y_pred = sigmoide(X, m, b)
+    historial.append(logistic_loss(y, y_pred))
+    m, b = gradiente_m(m, b, alpha, X, y), gradiente_b(m, b, alpha, X, y)
+
+print(f"Resultado: m={m:.4f}, b={b:.4f}")</code></pre>
+    <div class="fig">
+      <img src="assets/regresion-logistica/convergencia-gradiente.png" alt="Convergencia del Log Loss y sigmoide ajustada sobre horas de estudio vs aprueba">
+      <div class="fig-caption">Izquierda: el Log Loss desciende y se estabiliza — igual que el ECM en regresión lineal, es la señal de que el gradiente descendente convergió. Derecha: la sigmoide ajustada sobre los datos reales de "horas de estudio" vs "aprueba". El punto donde la curva cruza 0.5 es el umbral de decisión del modelo.</div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  hljs.highlightAll();
+  const heads = document.querySelectorAll('h2[id],h3[id]');
+  const links = document.querySelectorAll('.toc-sidebar a');
+  const obs = new IntersectionObserver(e => {
+    e.forEach(en => {
+      if (en.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector(`.toc-sidebar a[href="#${en.target.id}"]`);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, {rootMargin:'-15% 0px -70% 0px'});
+  heads.forEach(h => obs.observe(h));
+</script>
+</body>
+</html>
