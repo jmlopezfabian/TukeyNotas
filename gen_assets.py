@@ -847,6 +847,147 @@ def gen_regresion_logistica():
     plt.tight_layout()
     save(D / "convergencia-gradiente.png")
 
+    # --- trayectoria-b.png (descenso sobre la curva de costo, m fijo) ---
+    m_fijo = 4
+    busqueda_b2 = np.linspace(-100, 100, 500)
+    costos_b2 = [logistic_loss(y, sigmoide(m_fijo * x + b)) for b in busqueda_b2]
+
+    b_act, alpha = 100.0, 0.25
+    costos_iter, historial_b = [], []
+    for _ in range(5000):
+        y_pred = sigmoide(m_fijo * x + b_act)
+        costos_iter.append(logistic_loss(y, y_pred))
+        historial_b.append(b_act)
+        b_act = b_act - alpha * np.mean(y_pred - y)
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
+    fig.suptitle("Trayectoria del descenso de gradiente (m = 4 fijo, b₀ = 100)", fontsize=12)
+
+    axes[0].plot(busqueda_b2, costos_b2, color=TEXT2, linewidth=1.5, label="Curva de costo")
+    axes[0].scatter(historial_b, costos_iter, color=RED, s=8, alpha=0.6, label="Pasos del descenso")
+    axes[0].set_xlabel("b")
+    axes[0].set_ylabel("Costo")
+    axes[0].legend(fontsize=8)
+    axes[0].grid(True)
+
+    axes[1].plot(range(len(costos_iter)), costos_iter, color=ACCENT, linewidth=1.5)
+    axes[1].set_xlabel("Iteración")
+    axes[1].set_ylabel("Costo")
+    axes[1].set_title("Convergencia", fontsize=11)
+    axes[1].grid(True)
+
+    plt.tight_layout()
+    save(D / "trayectoria-b.png")
+
+    # --- efecto-learning-rate.png (m y b actualizándose juntos, mismo punto de partida) ---
+    escenarios = [
+        ("Muy pequeño (α=0.01) — casi no avanza", 0.01, 300, ACCENT),
+        ("Adecuado (α=0.25) — converge", 0.25, 3000, ACCENT),
+        ("Muy grande (α=2) — oscila, no converge", 2.0, 200, RED),
+    ]
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4))
+    fig.suptitle("Efecto del learning rate sobre la convergencia (m₀=4, b₀=100)", fontsize=12)
+
+    for ax, (titulo, alpha_i, iters_i, color_i) in zip(axes, escenarios):
+        m_i, b_i = 4.0, 100.0
+        costos_i = []
+        for _ in range(iters_i):
+            y_pred = sigmoide(m_i * x + b_i)
+            costos_i.append(logistic_loss(y, y_pred))
+            grad_m = np.mean((y_pred - y) * x)
+            grad_b = np.mean(y_pred - y)
+            m_i = m_i - alpha_i * grad_m
+            b_i = b_i - alpha_i * grad_b
+        ax.plot(range(iters_i), costos_i, color=color_i, linewidth=1.3)
+        ax.set_title(titulo, fontsize=10)
+        ax.set_xlabel("Iteración")
+        ax.set_ylabel("Costo")
+        ax.grid(True)
+
+    plt.tight_layout()
+    save(D / "efecto-learning-rate.png")
+
+    # --- contorno-superficie.png (m y b optimizándose juntos) ---
+    espacio_m = np.linspace(-15, 10, 120)
+    espacio_b = np.linspace(-100, 100, 120)
+    MM, BB = np.meshgrid(espacio_m, espacio_b)
+    Z = np.zeros_like(MM)
+    for i in range(MM.shape[0]):
+        for j in range(MM.shape[1]):
+            Z[i, j] = logistic_loss(y, sigmoide(MM[i, j] * x + BB[i, j]))
+
+    m_act, b_act, alpha = 4.0, 100.0, 1.0
+    hist_m, hist_b, hist_costo = [], [], []
+    for _ in range(5000):
+        y_pred = sigmoide(m_act * x + b_act)
+        hist_costo.append(logistic_loss(y, y_pred))
+        hist_m.append(m_act)
+        hist_b.append(b_act)
+        grad_m = np.mean((y_pred - y) * x)
+        grad_b = np.mean(y_pred - y)
+        m_act = m_act - alpha * grad_m
+        b_act = b_act - alpha * grad_b
+
+    fig = plt.figure(figsize=(13, 5.5))
+    fig.suptitle("Costo J(m, b): curvas de nivel alargadas por falta de normalización", fontsize=12)
+
+    ax1 = fig.add_subplot(1, 2, 1)
+    cont = ax1.contourf(MM, BB, Z, levels=30, cmap="viridis")
+    ax1.contour(MM, BB, Z, levels=30, colors="white", linewidths=0.3, alpha=0.4)
+    ax1.plot(hist_m, hist_b, color=RED, linewidth=1, marker="o", markersize=1.5)
+    ax1.scatter([hist_m[0]], [hist_b[0]], color="white", s=70, edgecolors="black", zorder=5, label="Inicio")
+    ax1.scatter([hist_m[-1]], [hist_b[-1]], color=RED, s=140, marker="*", edgecolors="black", zorder=5, label="Convergencia")
+    ax1.set_xlabel("m")
+    ax1.set_ylabel("b")
+    ax1.legend(fontsize=8)
+
+    ax2 = fig.add_subplot(1, 2, 2, projection="3d")
+    ax2.plot_surface(MM, BB, Z, cmap="viridis", alpha=0.6, linewidth=0, antialiased=True)
+    ax2.plot(hist_m, hist_b, hist_costo, color=RED, linewidth=1.3, marker="o", markersize=1.5)
+    ax2.set_xlabel("m")
+    ax2.set_ylabel("b")
+    ax2.set_zlabel("Costo")
+
+    plt.tight_layout()
+    save(D / "contorno-superficie.png")
+
+    # --- logistic-vs-ecm-completo.png (optimizando m y b con ambas funciones de costo) ---
+    def ecm_loss(y_real, y_pred):
+        return np.mean((y_real - y_pred) ** 2)
+
+    def entrena(costo_fn, m0, b0, alpha, iters):
+        m_i, b_i = m0, b0
+        historial = []
+        for _ in range(iters):
+            y_pred = sigmoide(m_i * x + b_i)
+            historial.append(costo_fn(y, y_pred))
+            grad_m = np.mean((y_pred - y) * x)
+            grad_b = np.mean(y_pred - y)
+            m_i = m_i - alpha * grad_m
+            b_i = b_i - alpha * grad_b
+        return historial, m_i, b_i
+
+    hist_ll, m_ll, b_ll = entrena(logistic_loss, 4.0, 100.0, 0.25, 2000)
+    hist_ecm, m_ecm, b_ecm = entrena(ecm_loss, 4.0, 100.0, 0.25, 2000)
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
+    fig.suptitle("Log Loss vs ECM optimizando m y b en conjunto", fontsize=12)
+
+    axes[0].plot(hist_ll, color=ACCENT, linewidth=1.5)
+    axes[0].set_title(f"Log Loss  →  m={m_ll:.2f}, b={b_ll:.2f}", fontsize=10)
+    axes[0].set_xlabel("Iteración")
+    axes[0].set_ylabel("Costo")
+    axes[0].grid(True)
+
+    axes[1].plot(hist_ecm, color=RED, linewidth=1.5)
+    axes[1].set_title(f"ECM  →  m={m_ecm:.2f}, b={b_ecm:.2f}", fontsize=10)
+    axes[1].set_xlabel("Iteración")
+    axes[1].set_ylabel("Costo")
+    axes[1].grid(True)
+
+    plt.tight_layout()
+    save(D / "logistic-vs-ecm-completo.png")
+
     print("→ regresion-logistica: OK")
 
 

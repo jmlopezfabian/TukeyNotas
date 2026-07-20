@@ -95,6 +95,11 @@
       <li><a href="#gradiente">Gradiente descendente</a></li>
       <li><a href="#derivacion">Derivación del gradiente</a></li>
       <li><a href="#implementacion">Implementación y convergencia</a></li>
+      <li><a href="#algoritmo-optimizacion">Gradiente descendente como algoritmo</a></li>
+      <li><a href="#trayectoria-costo">Trayectoria del descenso y mesetas</a></li>
+      <li><a href="#learning-rate-practico">Eligiendo el learning rate</a></li>
+      <li><a href="#normalizacion-superficie">m y b en conjunto: curvas de nivel</a></li>
+      <li><a href="#logistic-vs-ecm-practico">Log Loss vs ECM en la práctica</a></li>
     </ol>
   </aside>
 
@@ -277,6 +282,71 @@ print(f"Resultado: m={m:.4f}, b={b:.4f}")</code></pre>
       <img src="assets/regresion-logistica/convergencia-gradiente.png" alt="Convergencia del Log Loss y sigmoide ajustada sobre horas de estudio vs aprueba">
       <div class="fig-caption">Izquierda: el Log Loss desciende y se estabiliza — igual que el ECM en regresión lineal, es la señal de que el gradiente descendente convergió. Derecha: la sigmoide ajustada sobre los datos reales de "horas de estudio" vs "aprueba". El punto donde la curva cruza 0.5 es el umbral de decisión del modelo.</div>
     </div>
+
+    <h2 id="algoritmo-optimizacion">Gradiente descendente como algoritmo de optimización</h2>
+    <p>Vale la pena separar el concepto del código: el gradiente descendente es un <strong>algoritmo de optimización iterativo</strong>. "Iterativo" quiere decir que no hay una fórmula cerrada que entregue \(m\) y \(b\) óptimos de un solo golpe (como derivar e igualar a cero) — se llega ahí a base de repetir un paso de actualización muchas veces.</p>
+    <div class="def">
+      <div class="def-label">Por qué el signo menos</div>
+      <p>El vector gradiente \(\nabla J(\theta)\) apunta en la dirección de <strong>mayor ascenso</strong> de la función de costo. Para minimizar, hay que moverse en la dirección contraria — de ahí la regla de actualización \(\theta \rightarrow \theta - \alpha\nabla J(\theta)\). El signo menos es lo que convierte "ascenso más rápido" en "descenso más rápido".</p>
+    </div>
+    <p>El algoritmo completo tiene dos partes: inicializar los parámetros, y luego repetir un ciclo de tres pasos hasta cierto número máximo de iteraciones:</p>
+    <div class="formula-steps">
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-bottom:6px">1. Inicializar <code>m</code>, <code>b</code> — 2. Repetir <code>max_iters</code> veces:</p>
+      <div class="formula">
+        \[ 2.1\ \ \hat{y}_i = \frac{1}{1+e^{-(mx_i+b)}} \qquad\qquad 2.2\ \ m = m - \alpha \frac{1}{n}\sum_{i=0}^n (y_i-\hat{y}_i)x_i \qquad\qquad 2.3\ \ b = b - \alpha \frac{1}{n}\sum_{i=0}^n (y_i-\hat{y}_i) \]
+      </div>
+    </div>
+    <p>Dos parámetros gobiernan qué tan bien funciona este ciclo: el <strong>learning rate</strong> \(\alpha\) (típicamente entre 0.01 y 0.5) y el <strong>número de iteraciones</strong>. Ninguno tiene un valor universal — dependen de la forma de la función de costo y de qué tan difícil es el problema, así que hay que probarlos empíricamente.</p>
+    <div class="warn">
+      <div class="def-label">Inicializar en cero puede ser mala idea</div>
+      <p>Es tentador inicializar <code>m = 0</code> por simplicidad, pero eso puede producir lo que se conoce como <strong>desvanecimiento del gradiente</strong>: dependiendo de la función, arrancar exactamente en cero puede dejar al gradiente atorado sin señal clara hacia dónde moverse. La práctica común es inicializar con valores aleatorios pequeños en vez de ceros.</p>
+    </div>
+    <p>El criterio de paro que se usó aquí es un número fijo de iteraciones (<code>max_iters</code>), pero existe otra alternativa común: parar cuando el cambio en el costo entre una iteración y la siguiente sea menor a un umbral \(\varepsilon\) (epsilon) — es decir, cuando el modelo ya casi no está aprendiendo nada más.</p>
+
+    <h2 id="trayectoria-costo">Trayectoria del descenso y el problema de las mesetas</h2>
+    <p>Una forma de verificar que el gradiente descendente está funcionando bien es graficar <strong>costo contra número de iteración</strong>. Si el modelo está aprendiendo, el costo debe bajar y estabilizarse; si la gráfica sale como una línea recta que no baja, algo anda mal — o simplemente aún no le toca empezar a bajar.</p>
+    <div class="fig">
+      <img src="assets/regresion-logistica/trayectoria-b.png" alt="Trayectoria del descenso de gradiente sobre la curva de costo, y convergencia por iteración">
+      <div class="fig-caption">Izquierda: la curva de costo para <code>m=4</code> fijo, con los pasos del descenso (en rojo) superpuestos, arrancando en \(b_0=100\). Derecha: el mismo recorrido visto como costo contra iteración. Nótese la <strong>meseta inicial</strong>: durante varios cientos de iteraciones el costo casi no cambia (la sigmoide está saturada — predice casi 1 para todos los \(x_i\)), luego desciende rápido, y finalmente se amontona en el mínimo.</div>
+    </div>
+    <div class="def">
+      <div class="def-label">Por qué los puntos se juntan cerca del mínimo</div>
+      <p>El gradiente no solo indica la dirección de descenso, también su <strong>magnitud</strong>: entre más inclinada esté la curva de costo en un punto, más grande es el paso que da esa iteración. Cerca del mínimo la curva se aplana, el gradiente se hace pequeño, y los pasos se acortan — por eso los puntos rojos aparecen mucho más juntos ahí que en las zonas donde la curva desciende con fuerza.</p>
+    </div>
+    <p>Esto también explica por qué las "colas" de la curva de costo, aunque parezcan rectas horizontales, en realidad tienen una inclinación mínima: si fueran perfectamente planas el gradiente sería exactamente cero y el algoritmo jamás se movería de ahí. Como no lo son, el modelo eventualmente escapa de la meseta — solo que puede tardar muchas iteraciones en notarse.</p>
+
+    <h2 id="learning-rate-practico">Eligiendo el learning rate</h2>
+    <p>El learning rate y el número de iteraciones están acoplados: subir uno puede compensar que el otro sea chico, pero cada extremo tiene su propia falla.</p>
+    <div class="fig">
+      <img src="assets/regresion-logistica/efecto-learning-rate.png" alt="Tres curvas de convergencia con learning rate muy pequeño, adecuado y muy grande">
+      <div class="fig-caption">Mismo punto de partida (\(m_0=4\), \(b_0=100\)) con tres learning rates distintos. Muy pequeño: en 300 iteraciones casi no se mueve de la meseta inicial. Adecuado: converge de forma suave (aquí se necesitaron ~3000 iteraciones para dejarlo llegar al mínimo). Muy grande: el paso es tan largo que el algoritmo se pasa del mínimo una y otra vez — el costo oscila y nunca se estabiliza.</div>
+    </div>
+    <p>En datasets grandes no es práctico experimentar con todos los datos cada vez. Una estrategia común es tomar una muestra, encontrar ahí un learning rate y número de iteraciones que converjan bien, y luego reutilizar esa configuración para entrenar con el dataset completo.</p>
+    <details class="dive">
+      <summary><span class="tag">Profundización</span> Variantes del gradiente descendente</summary>
+      <div class="dbody">
+        <p>El gradiente descendente "de libro" (usar todos los datos en cada paso) no es la única variante. Existen, entre otros: <strong>descenso de gradiente estocástico</strong> (actualiza con un solo ejemplo a la vez, lo que ayuda a escapar de mínimos locales pero hace el camino más ruidoso), <strong>mini-batch</strong> (un punto intermedio, actualiza con lotes pequeños), y variantes con <strong>múltiples inicializaciones en paralelo</strong> (para no depender de un solo punto de partida que pudiera caer en un mínimo local). Cada una nació para resolver un problema práctico distinto del algoritmo básico — vale la pena investigarlas por separado.</p>
+      </div>
+    </details>
+
+    <h2 id="normalizacion-superficie">Optimizando m y b en conjunto: curvas de nivel</h2>
+    <p>Todo lo anterior fijaba <code>m</code> para poder graficar el costo en dos dimensiones. Si se actualizan <code>m</code> y <code>b</code> a la vez, el costo \(J(m,b)\) es una superficie, y conviene visualizarla con curvas de nivel (contorno) o en 3D:</p>
+    <div class="fig">
+      <img src="assets/regresion-logistica/contorno-superficie.png" alt="Curvas de nivel y superficie 3D del costo J(m,b) con la trayectoria del gradiente descendente">
+      <div class="fig-caption">La trayectoria (en rojo) primero se dispara casi en línea recta porque el punto de partida está muy lejos del mínimo en la dirección de <code>b</code>; al entrar a la zona de curvas de nivel muy <strong>alargadas</strong> (elipses angostas, no círculos) el descenso se vuelve mucho más lento y zigzaguea antes de converger.</div>
+    </div>
+    <div class="warn">
+      <div class="def-label">Esto es exactamente el problema que resuelve normalizar</div>
+      <p>Las curvas de nivel salen alargadas porque <code>study_hours</code> y los parámetros no están en la misma escala. Cuando las variables de entrada tienen escalas muy distintas entre sí, la superficie de costo se "estira" en la dirección de menor escala, y el gradiente descendente tarda muchísimas más iteraciones en cruzar esa zona. Ver <a href="feature-scaling.html">Feature Scaling</a> para la normalización (min-max, estandarización) que evita este problema.</p>
+    </div>
+
+    <h2 id="logistic-vs-ecm-practico">Log Loss vs ECM, optimizando ambos parámetros</h2>
+    <p>Por completitud, se puede repetir el experimento entrenando <code>m</code> y <code>b</code> juntos usando el ECM en vez del Log Loss, para comparar directamente qué tan bien converge cada uno:</p>
+    <div class="fig">
+      <img src="assets/regresion-logistica/logistic-vs-ecm-completo.png" alt="Comparación de convergencia entre Log Loss y ECM optimizando m y b en conjunto">
+      <div class="fig-caption">En este dataset en particular, ambas funciones de costo llegan a valores de <code>m</code> y <code>b</code> casi idénticos, y convergen en un número de iteraciones similar. El ECM incluso muestra un pequeño rebote al inicio — un indicio de que su superficie no es tan bien portada como la del Log Loss.</div>
+    </div>
+    <p>Que en este caso el resultado sea parecido no invalida la teoría: es un dataset simple, con clases bien separadas por una sola variable, donde el ECM sobre la sigmoide no alcanza a mostrar sus mínimos locales. En problemas más complejos esa garantía de convexidad que da el Log Loss (y que el ECM sobre una sigmoide no tiene) sí marca la diferencia entre converger de forma confiable o no.</p>
 
   </main>
 </div>
