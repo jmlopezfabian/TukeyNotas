@@ -86,8 +86,10 @@
   <aside class="toc-sidebar">
     <h2>Contenido</h2>
     <ol>
+      <li><a href="#introduccion">Introducción</a></li>
       <li><a href="#intro">Motivación</a></li>
       <li><a href="#sigmoide">La función sigmoide</a></li>
+      <li><a href="#frontera-decision">Frontera de decisión</a></li>
       <li><a href="#por-que-no-ecm">¿Por qué no usar el ECM?</a></li>
       <li><a href="#costo-por-clase">Costo según la clase real</a></li>
       <li><a href="#formula-general">Fórmula general: Log Loss</a></li>
@@ -121,6 +123,19 @@
       </div>
     </div>
 
+    <h2 id="introduccion">Introducción</h2>
+    <p>Los módulos anteriores resolvían preguntas de <strong>regresión</strong>: dado <code>x</code>, predecir un número continuo — una calificación, un precio, una temperatura. Pero una buena parte de los problemas reales de Data Science no piden un número, piden una decisión entre dos opciones: <strong>¿este correo es spam o no? ¿este cliente cancelará su suscripción o no? ¿esta transacción es fraudulenta o no? ¿este paciente tiene la enfermedad o no?</strong> Todas estas preguntas comparten la misma estructura: una variable de salida que solo puede tomar dos valores, <code>0</code> o <code>1</code>. A este tipo de problema se le llama <strong>clasificación binaria</strong>.</p>
+    <p>La <strong>regresión logística</strong> es, pese al nombre, el modelo más simple para resolver clasificación binaria — y el punto de entrada natural al tema porque no exige empezar de cero: reutiliza casi toda la maquinaria de la regresión lineal (una combinación lineal de las variables, entrenada con gradiente descendente) y solo le cambia dos piezas puntuales, que son el hilo conductor de todo este módulo:</p>
+    <ul>
+      <li>La forma de convertir esa combinación lineal en algo interpretable como probabilidad — la <strong>función sigmoide</strong>.</li>
+      <li>La función de costo que se minimiza durante el entrenamiento — el <strong>Log Loss</strong>, en vez del ECM.</li>
+    </ul>
+    <div class="fig">
+      <img src="assets/regresion-logistica/clasificacion-2d.png" alt="Dispersión de horas de estudio contra asistencia a clase, coloreada por si el alumno aprueba o no">
+      <div class="fig-caption">Mismo dataset de exámenes, visto ahora como un problema de clasificación: cada punto es un estudiante, coloreado según si aprobó (verde) o no (azul). El objetivo deja de ser "trazar la recta que mejor pasa entre los puntos" y pasa a ser "encontrar la región del espacio donde es más probable ver cada clase".</div>
+    </div>
+    <p>El resto del módulo construye ese modelo paso a paso: se introduce la sigmoide, se justifica por qué el error cuadrático medio (ECM) deja de ser una buena opción para este problema, se define el Log Loss y se deriva su gradiente, y finalmente se implementa y se pone a prueba el ciclo completo de entrenamiento con gradiente descendente — incluyendo los mismos cuidados prácticos (learning rate, normalización, criterios de paro) ya vistos en regresión lineal.</p>
+
     <h2 id="intro">Motivación: de regresión a clasificación</h2>
     <p>Hasta ahora \(\hat{y} = mx + b\) predecía un número continuo (una calificación). Pero muchas preguntas son binarias: <strong>¿aprueba o no aprueba?</strong> Usando el mismo dataset de exámenes, se construye la etiqueta:</p>
     <pre><code class="language-python">def aprueba(x):
@@ -133,6 +148,10 @@ df["aprueba"] = df["exam_score"].apply(aprueba)
 X = df["study_hours"].values
 y = df["aprueba"].values</code></pre>
     <p>El problema: una recta \(mx+b\) no está acotada entre 0 y 1, así que no puede interpretarse como una probabilidad. Se necesita una función que "aplaste" cualquier valor real al rango \((0,1)\).</p>
+    <div class="fig">
+      <img src="assets/regresion-logistica/regresion-vs-sigmoide.png" alt="Comparación entre una recta de regresión lineal y la sigmoide ajustadas sobre los mismos datos de aprueba/no aprueba">
+      <div class="fig-caption">La recta de regresión lineal (azul, punteada) ajustada sobre los mismos datos predice valores por debajo de 0 y por encima de 1 (zonas sombreadas) apenas se sale un poco del rango observado de horas de estudio — predicciones que no tienen sentido como probabilidad. La sigmoide (rojo) sigue la misma tendencia general pero se mantiene siempre dentro de \((0,1)\).</div>
+    </div>
 
     <h2 id="sigmoide">La función sigmoide</h2>
     <p>La función sigmoide toma el resultado de la parte lineal \(z = mx+b\) y lo convierte en un valor entre 0 y 1:</p>
@@ -144,6 +163,34 @@ y = df["aprueba"].values</code></pre>
       <div class="fig-caption">La sigmoide comprime cualquier \(z \in (-\infty,\infty)\) al rango \((0,1)\). En \(z=0\) vale exactamente 0.5 — el punto de corte natural entre las dos clases.</div>
     </div>
     <p>El resultado \(\hat{y} = f(x_i)\) se interpreta como la <strong>probabilidad estimada</strong> de que \(y_i = 1\).</p>
+
+    <h2 id="frontera-decision">Frontera de decisión</h2>
+    <p>El modelo no entrega directamente "aprueba" o "no aprueba": entrega una probabilidad, \(\hat{y}=f(x)\in(0,1)\). Convertir esa probabilidad en una clase concreta requiere un <strong>umbral de decisión</strong>. El valor por defecto — y el más natural — es 0.5:</p>
+    <div class="formula">
+      \[ \text{clase predicha} = \begin{cases} 1 & \text{si } \hat{y} \ge 0.5 \\ 0 & \text{si } \hat{y} < 0.5 \end{cases} \]
+    </div>
+    <p>La sigmoide es una función monótona creciente y vale exactamente 0.5 en \(z=0\), como se acaba de ver. Por eso ese umbral sobre \(\hat y\) es equivalente a un umbral mucho más simple sobre la parte <em>lineal</em> \(z=mx+b\):</p>
+    <div class="formula">
+      \[ f(z) \ge 0.5 \iff z \ge 0 \qquad\Longrightarrow\qquad \text{clase predicha} = \begin{cases} 1 & \text{si } mx+b \ge 0 \\ 0 & \text{si } mx+b < 0 \end{cases} \]
+    </div>
+    <div class="def">
+      <div class="def-label">La frontera de decisión es lineal</div>
+      <p>Aunque la sigmoide se vea curva, la regla que separa las dos clases depende únicamente del <strong>signo</strong> de \(mx+b\) — una expresión lineal. Por eso a la regresión logística se le llama un <strong>clasificador lineal</strong>: sin importar qué tan curveada sea la probabilidad, la frontera que divide el espacio de entrada en "clase 0" y "clase 1" siempre es una recta (o, con más variables, un plano/hiperplano).</p>
+    </div>
+    <p>Con una sola variable, esa frontera es un único valor de \(x\): el punto donde \(mx+b=0\), es decir \(x^{*}=-b/m\). Adelantando el resultado del entrenamiento por gradiente descendente que se desarrolla más adelante en este módulo (\(m\approx0.75\), \(b\approx-2.67\)), la frontera cae en \(x^{*}\approx 3.55\) horas de estudio:</p>
+    <div class="fig">
+      <img src="assets/regresion-logistica/frontera-1d.png" alt="Sigmoide ajustada con la frontera de decisión marcada en x*=3.55 horas de estudio">
+      <div class="fig-caption">La sigmoide ajustada sobre horas de estudio, dividida en dos regiones según el umbral de 0.5. A la izquierda de \(x^{*}=3.55\) el modelo predice clase 0 (no aprueba); a la derecha, clase 1. Nótese que la frontera no depende de dónde caigan los puntos — solo de dónde la curva cruza 0.5.</div>
+    </div>
+    <p>Cuando el modelo usa más de una variable, la misma idea aplica sin cambios: la frontera \(m_1x_1+m_2x_2+b=0\) deja de ser un punto y se convierte en una <strong>recta</strong> que divide el plano en dos regiones.</p>
+    <div class="fig">
+      <img src="assets/regresion-logistica/frontera-2d.png" alt="Frontera de decisión lineal separando las clases aprueba/no aprueba en el plano horas de estudio vs asistencia">
+      <div class="fig-caption">Regresión logística entrenada con dos variables (horas de estudio y asistencia). La recta punteada es la frontera \(m_1x_1+m_2x_2+b=0\): todo lo que cae del lado verde se clasifica como "aprueba", todo lo del lado morado como "no aprueba". Es la versión bidimensional de la misma dispersión mostrada en la introducción, ahora con el modelo ya resolviendo el problema.</div>
+    </div>
+    <div class="warn">
+      <div class="def-label">0.5 es una elección, no una ley</div>
+      <p>Nada obliga a usar 0.5 como umbral. En problemas con clases muy desbalanceadas (por ejemplo, detección de fraude, donde la clase positiva es rara) es común mover el umbral — aceptar más falsos positivos a cambio de no dejar pasar casos positivos reales, o viceversa. Cambiar el umbral no cambia el modelo entrenado (\(m\) y \(b\) siguen siendo los mismos); solo cambia dónde se traza la línea que separa una predicción de otra.</p>
+    </div>
 
     <h2 id="por-que-no-ecm">¿Por qué no usar el ECM?</h2>
     <p>El primer intento natural sería reutilizar el Error Cuadrático Medio, solo que comparando \(y\) contra la sigmoide en vez de contra la recta. Buscando el valor de <code>b</code> que minimiza cada costo (con <code>m</code> fijo) se observa el problema:</p>
