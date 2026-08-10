@@ -29,6 +29,7 @@ Notas, código y ejercicios del curso de Ciencia de Datos. Cada módulo correspo
 | 07 | Regresión Avanzada | [regresion-avanzada.html](docs/regresion-avanzada.html) | [regresion_final.ipynb](notebooks/regresion/regresion_final.ipynb) |
 | 08 | Pruebas de Hipótesis | [pruebas-hipotesis.html](docs/pruebas-hipotesis.html) | [pruebas_hipotesis.ipynb](notebooks/estadistica/pruebas_hipotesis.ipynb) |
 | 12 | Regresión Logística | [regresion-logistica.html](docs/regresion-logistica.html) | [regresion_logistica.ipynb](notebooks/regresion_logistica/regresion_logistica.ipynb), [regresion_logistica2.ipynb](notebooks/regresion_logistica/regresion_logistica2.ipynb) |
+| 13 | Interpretación de Coeficientes (Logística) | [interpretacion-logistica.html](docs/interpretacion-logistica.html) | [regresion_logistica3.ipynb](notebooks/regresion_logistica/regresion_logistica3.ipynb) |
 | — | Ejercicios Prácticos | [ejercicios.html](docs/ejercicios.html) | [ejercicios_practicos.ipynb](notebooks/ejercicios/ejercicios_practicos.ipynb) |
 
 ## Instalación

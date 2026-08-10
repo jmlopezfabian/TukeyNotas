@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interpretación de Coeficientes: Regresión Logística — Clases DS Tukey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+<style>
+  :root{--bg:#0f0f11;--bg-alt:#17171b;--border:#2a2a30;--accent:#6c7fea;--accent-dim:rgba(108,127,234,.1);--text:#e2e2e8;--text-2:#8a8a9a;--text-3:#525260}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:15px}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  nav{border-bottom:1px solid var(--border);padding:0 2.5rem;height:52px;display:flex;align-items:center;position:sticky;top:0;background:var(--bg);z-index:100}
+  .nav-left{display:flex;align-items:center;gap:10px;font-size:13px}
+  .nav-left a{color:var(--text-2)}.nav-left a:hover{color:var(--text);text-decoration:none}
+  .nav-sep{color:var(--text-3)}.nav-current{color:var(--text);font-weight:500}
+  /* LAYOUT */
+  .wrap{display:flex;justify-content:center;gap:2rem;max-width:1020px;margin:0 auto;padding:48px 2.5rem 80px}
+  /* SIDEBAR */
+  .toc-sidebar{flex:0 0 210px;position:sticky;top:72px;align-self:flex-start;max-height:calc(100vh - 90px);overflow-y:auto;padding-top:2rem;font-family:'Inter',sans-serif;font-size:.78rem;line-height:1.5}
+  .toc-sidebar h2{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin:0 0 .75rem}
+  .toc-sidebar ol{margin:0;padding:0 0 0 1rem;list-style:decimal}
+  .toc-sidebar ol ol{margin-top:.2rem;font-size:.95em}
+  .toc-sidebar li{margin:.3rem 0}
+  .toc-sidebar a{color:var(--text-2);text-decoration:none;transition:color .15s}
+  .toc-sidebar a:hover,.toc-sidebar a.active{color:var(--accent)}
+  /* CONTENT */
+  .content{flex:1;min-width:0}
+  .page-head{padding-bottom:28px;border-bottom:1px solid var(--border);margin-bottom:40px}
+  .page-mod{font-size:11px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;font-family:'JetBrains Mono',monospace}
+  h1{font-size:1.85rem;font-weight:700;letter-spacing:-.4px;line-height:1.2;color:var(--text)}
+  .lead{margin-top:12px;color:var(--text-2);font-size:.95rem;line-height:1.75}
+  h2{font-size:1.15rem;font-weight:700;letter-spacing:-.2px;color:var(--text);margin:44px 0 14px}
+  h3{font-size:.95rem;font-weight:600;color:var(--text);margin:26px 0 10px}
+  p{color:var(--text-2);margin-bottom:14px}
+  ul,ol{padding-left:1.4em;margin-bottom:14px;color:var(--text-2)}li{margin-bottom:5px}
+  strong{color:var(--text);font-weight:600}
+  code{font-family:'JetBrains Mono',monospace;font-size:.82em;background:var(--bg-alt);padding:2px 5px;border-radius:4px;border:1px solid var(--border);color:#c9d1d9}
+  pre{margin:18px 0;border-radius:8px;border:1px solid var(--border);overflow-x:auto}
+  pre code{background:none;border:none;padding:0;font-size:.83rem;line-height:1.65}
+  .def{border-left:2px solid var(--accent);background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .def .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .def p{margin:0;font-size:.9rem}
+  .def p + p{margin-top:10px}
+  .warn{border-left:2px solid #ea6c6c;background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .warn .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#ea6c6c;margin-bottom:6px}
+  .warn p{margin:0;font-size:.9rem}
+  .warn p + p{margin-top:10px}
+  .formula{background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:18px 22px;margin:18px 0;text-align:center;overflow-x:auto;color:var(--text)}
+  .formula-steps .formula{margin:10px 0}
+  details{border:1px solid var(--border);border-radius:8px;margin:18px 0;overflow:hidden}
+  details.ex{border-left:2px solid var(--accent)}details.dive{border-left:2px solid var(--text-3)}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;font-size:.875rem;color:var(--text-2);display:flex;align-items:center;gap:8px;list-style:none;background:var(--bg-alt);user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";color:var(--accent);transition:transform .2s;font-size:.75rem}
+  details[open] summary::before{transform:rotate(90deg)}
+  details[open] summary{color:var(--text)}
+  .dbody{padding:16px 18px;border-top:1px solid var(--border)}
+  .dbody>*:last-child{margin-bottom:0}
+  .tag{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--text-3);margin-right:4px}
+  .fig{margin:22px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg-alt)}
+  .fig img{display:block;width:100%;height:auto}
+  .fig-caption{padding:8px 14px;font-size:.78rem;color:var(--text-3);border-top:1px solid var(--border)}
+  .nb-ref{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:.85rem;flex-wrap:wrap}
+  .nb-label{font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3);background:var(--bg-alt);border:1px solid var(--border);padding:3px 8px;border-radius:4px}
+  .nb-refs{margin-bottom:40px}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.85rem}
+  th,td{padding:8px 12px;border:1px solid var(--border);text-align:left;color:var(--text-2)}
+  th{background:var(--bg-alt);color:var(--text);font-weight:600}
+  td.num{font-family:'JetBrains Mono',monospace;text-align:right}
+  tr.hl td{background:rgba(108,127,234,.07);color:var(--text)}
+  @media(max-width:860px){.toc-sidebar{display:none}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <a href="../index.html">Inicio</a>
+    <span class="nav-sep">/</span>
+    <span class="nav-current">Interpretación de Coeficientes (Logística)</span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <aside class="toc-sidebar">
+    <h2>Contenido</h2>
+    <ol>
+      <li><a href="#introduccion">Introducción</a></li>
+      <li><a href="#lineal">El contraste: cómo se lee una regresión lineal</a></li>
+      <li><a href="#entrenamiento">Entrenar el modelo con scikit-learn</a></li>
+      <li><a href="#despeje">Despejando la sigmoide: del sigmoide al logit</a></li>
+      <li><a href="#odds">Odds: la escala intermedia</a></li>
+      <li><a href="#logit">La ecuación del logit</a></li>
+      <li><a href="#tres-escalas">Las tres escalas del modelo</a></li>
+      <li><a href="#interpretar-b">Interpretar <em>b</em>: el punto de partida</a></li>
+      <li><a href="#odds-a-p">De odds de vuelta a probabilidad</a></li>
+      <li><a href="#interpretar-m">Interpretar <em>m</em>: el odds ratio</a></li>
+      <li><a href="#efecto-marginal">Por qué la probabilidad no se multiplica</a></li>
+      <li><a href="#regla-4">La regla de dividir entre 4</a></li>
+      <li><a href="#multiple">Varias variables y <em>ceteris paribus</em></a></li>
+      <li><a href="#escalado">Escalado vs. interpretación</a></li>
+      <li><a href="#statsmodels">Incertidumbre: statsmodels y el IC del odds ratio</a></li>
+      <li><a href="#plantilla">Plantilla para reportar resultados</a></li>
+      <li><a href="#mas-alla">Interpretabilidad más allá de la logística</a></li>
+    </ol>
+  </aside>
+
+  <main class="content">
+    <div class="page-head">
+      <div class="page-mod">13 — interpretación logística</div>
+      <h1>Interpretación de Coeficientes: Regresión Logística</h1>
+      <p class="lead">Un modelo entrenado no vale por sus números, sino por lo que se puede <strong>decir</strong> con ellos. Este módulo cierra el tema de regresión logística respondiendo la pregunta que casi nunca se responde: ¿qué significan exactamente <code>m</code> y <code>b</code>? La respuesta pasa por tres escalas —<strong>log-odds</strong>, <strong>odds</strong> y <strong>probabilidad</strong>— y por entender que en logística los efectos <em>se multiplican</em>, no se suman.</p>
+    </div>
+
+    <div class="nb-refs">
+      <div class="nb-ref">
+        <span class="nb-label">Notebook</span>
+        <a href="https://github.com/jmlopezfabian/Introduccion-DS-Tukey/blob/main/notebooks/regresion_logistica/regresion_logistica3.ipynb" target="_blank">notebooks/regresion_logistica/regresion_logistica3.ipynb</a>
+      </div>
+      <div class="nb-ref">
+        <span class="nb-label">Módulo previo</span>
+        <a href="regresion-logistica.html">12 — Regresión Logística</a>
+      </div>
+    </div>
+
+    <h2 id="introduccion">Introducción</h2>
+    <p>En el módulo anterior el modelo quedó entrenado: hay una sigmoide, una función de costo (Log Loss) y un gradiente descendente que encuentra los valores de <code>m</code> y <code>b</code> que minimizan ese costo. Con eso ya se puede <strong>predecir</strong>. Pero predecir es solo la mitad del trabajo.</p>
+    <p>Entrenar un modelo hoy es trivial: son tres líneas de <code>scikit-learn</code> y cualquiera —o cualquier asistente de código— las escribe. Lo que no es trivial, y lo que realmente aporta valor como científico de datos, es responder preguntas del tipo:</p>
+    <ul>
+      <li><strong>¿Qué tanto ayuda una hora extra de estudio?</strong></li>
+      <li><strong>¿Cuál es el punto de partida de un estudiante que no estudia nada?</strong></li>
+      <li><strong>¿A partir de qué punto deja de valer la pena seguir invirtiendo esfuerzo?</strong></li>
+    </ul>
+    <p>Ninguna de esas preguntas se contesta mirando el <em>accuracy</em>. Se contestan leyendo los coeficientes — y leerlos bien requiere entender la maquinaria que hay detrás, porque a diferencia de la regresión lineal, los coeficientes de la logística <strong>no se pueden leer en su valor original</strong>. Ese es el tema de este módulo.</p>
+    <div class="def">
+      <div class="def-label">Idea central del módulo</div>
+      <p>En regresión lineal el coeficiente <strong>se suma</strong> a la predicción. En regresión logística el coeficiente se suma a los <strong>log-odds</strong>, lo que equivale a <strong>multiplicar</strong> los odds — y eso produce un efecto sobre la probabilidad que <em>no</em> es constante: es grande en el centro de la curva y casi nulo en los extremos.</p>
+    </div>
+
+    <h2 id="lineal">El contraste: cómo se lee una regresión lineal</h2>
+    <p>Antes de complicarse, conviene recordar el caso fácil. En una regresión lineal cada coeficiente se lee directamente sobre la variable de salida, en sus unidades originales. Con un modelo de ventas contra inversión en publicidad (ambas en millones de dólares para las ventas... o en las unidades que sean, mientras se declaren):</p>
+    <div class="formula">
+      \[ \text{ventas} = 1000 \cdot \text{publicidad} + 5000 \]
+    </div>
+    <table>
+      <tr><th>\(b = 5000\)</th><td>Si no se invierte <strong>nada</strong> en publicidad (\(x=0\)), el modelo predice <strong>5000 ventas base</strong>. Es el punto de partida, el valor de \(y\) cuando \(x\) no interviene.</td></tr>
+      <tr><th>\(m = 1000\)</th><td>Por cada <strong>millón de dólares adicional</strong> invertido en publicidad, las ventas <strong>suben en 1000 unidades</strong>.</td></tr>
+    </table>
+    <p>Dos características de esa lectura son las que van a romperse en la logística:</p>
+    <ul>
+      <li>El efecto es <strong>aditivo</strong>: el coeficiente se suma a la predicción.</li>
+      <li>El efecto es <strong>constante</strong>: pasar de 0 a 1 millón sube 1000 ventas, y pasar de 50 a 51 millones también sube 1000 ventas.</li>
+    </ul>
+    <div class="warn">
+      <div class="def-label">Ese "constante para siempre" ya era poco realista</div>
+      <p>Ninguna inversión real escala de forma indefinidamente lineal: el millón número 50 casi nunca rinde igual que el primero. La regresión lineal <em>asume</em> ese efecto constante — es una simplificación, no una ley del mundo. Una de las cosas interesantes de la logística es que su interpretación captura naturalmente ese <strong>rendimiento decreciente</strong>.</p>
+    </div>
+
+    <h2 id="entrenamiento">Entrenar el modelo con scikit-learn</h2>
+    <p>Todo lo que se hizo a mano en el módulo anterior (sigmoide, Log Loss, gradiente descendente) está empaquetado en <code>LogisticRegression</code>. Retomando el mismo problema — predecir si un estudiante <strong>aprueba</strong> (<code>exam_score >= 60</code>) a partir de sus <strong>horas de estudio</strong>:</p>
+    <pre><code class="language-python">import pandas as pd
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+
+df = pd.read_csv("data/csvs/examenes.csv")
+df["aprueba"] = (df["exam_score"] >= 60).astype(int)
+
+X = df[["study_hours"]].values   # sklearn espera X como matriz 2D (n, n_features)
+y = df["aprueba"].values
+
+modelo = LogisticRegression().fit(X, y)
+
+m = modelo.coef_[0][0]
+b = modelo.intercept_[0]
+print(f"m = {m:.4f}   b = {b:.4f}")
+# m = 0.7541   b = -2.6767</code></pre>
+    <p>Esos son los dos números que hay que aprender a leer:</p>
+    <div class="formula">
+      \[ m = 0.7541 \qquad\qquad b = -2.6767 \]
+    </div>
+    <p>La tentación es leerlos como en la regresión lineal: <em>"por cada hora de estudio la probabilidad sube 0.75"</em>. Eso es imposible — la probabilidad vive en \([0,1]\), así que subir 0.75 dos veces la sacaría del rango. Y <em>"si no estudio nada, mi probabilidad es −2.68"</em> tiene aún menos sentido. Los coeficientes están en otra escala, y hay que trabajar para traerlos a una escala que se pueda comunicar.</p>
+    <div class="def">
+      <div class="def-label">Nota sobre el flujo completo</div>
+      <p>Aquí se entrena con todos los datos y sin escalar, para que los coeficientes queden directamente en unidades de "horas de estudio" y se puedan interpretar sin pasos extra. En un flujo de trabajo formal habría que <strong>escalar</strong> (ver <a href="feature-scaling.html">Feature Scaling</a>) y hacer un <strong>train/test split</strong> (80/20 o 70/30) — con esos pasos los coeficientes salen distintos y hay que revertir el escalado antes de interpretarlos. Ese caso se cubre en la sección <a href="#escalado">Escalado vs. interpretación</a>.</p>
+      <p>El notebook de la clase sí hace ese split (80/20, <code>random_state=42</code>) y por eso ahí salen <code>m = 0.7539</code> y <code>b = -2.6814</code> — los mismos valores hasta la tercera cifra. Las probabilidades cambian menos de 0.1 puntos porcentuales y todas las conclusiones de este módulo se sostienen igual.</p>
+    </div>
+
+    <h2 id="despeje">Despejando la sigmoide: del sigmoide al logit</h2>
+    <p>El punto de partida es la definición del modelo. La sigmoide entrega la probabilidad de que la observación pertenezca a la clase 1, dado el valor de la variable independiente:</p>
+    <div class="formula">
+      \[ \sigma(z) = \frac{1}{1+e^{-z}} = P(y_i = 1 \mid X = x_i) \,, \qquad z = mx_i+b \]
+    </div>
+    <p>En el ejemplo, eso se lee: <em>"la probabilidad de que el estudiante apruebe, dadas sus horas de estudio semanales"</em>. Llamando \(p\) a esa probabilidad, el objetivo es <strong>despejar \(z\)</strong> — es decir, dar vuelta a la fórmula para que la parte lineal \(mx+b\) quede sola de un lado:</p>
+    <div class="formula-steps">
+      <div class="formula">\[ p = \frac{1}{1+e^{-z}} \]</div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Punto de partida</p>
+      <div class="formula">\[ \frac{1}{p} = 1 + e^{-z} \]</div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Recíproco en ambos lados</p>
+      <div class="formula">\[ \frac{1}{p} - 1 = e^{-z} \qquad\Longrightarrow\qquad \frac{1-p}{p} = e^{-z} \]</div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Se pasa el 1 restando y se suman las fracciones</p>
+      <div class="formula">\[ \frac{p}{1-p} = e^{z} \]</div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Recíproco otra vez — así el exponente queda positivo</p>
+    </div>
+    <p>Esa última expresión es la clave de todo el módulo. El lado izquierdo tiene nombre propio.</p>
+
+    <h2 id="odds">Odds: la escala intermedia</h2>
+    <div class="def">
+      <div class="def-label">Definición — odds (momios, chances, posibilidades)</div>
+      <p>\[ \text{odds} = \frac{p}{1-p} = \frac{\text{probabilidad de que ocurra}}{\text{probabilidad de que NO ocurra}} \]</p>
+      <p>Responde a la pregunta: <strong>¿cuántas veces es más probable que el evento ocurra a que no ocurra?</strong> Es la forma en la que se expresan las apuestas ("va 3 a 1", "paga 1000 a 1").</p>
+    </div>
+    <p>Ejemplo clásico: si la probabilidad de pasar el examen es \(p = 75\%\), entonces</p>
+    <div class="formula">
+      \[ \text{odds} = \frac{0.75}{1-0.75} = \frac{0.75}{0.25} = 3 \]
+    </div>
+    <p>Se lee <strong>"3 a 1"</strong>: por cada 3 escenarios en los que se aprueba hay 1 en el que no. Nótese la aritmética — 3 favorables + 1 desfavorable = 4 escenarios en total, y \(3/4 = 0.75\), que es justamente la probabilidad de partida. Todo cuadra.</p>
+    <div class="warn">
+      <div class="def-label">Odds ≠ probabilidad — el error más común</div>
+      <p>Unos odds de 3 <strong>no</strong> significan "3 de cada 100" ni "3%". Significan "3 <em>contra</em> 1", y para volver a probabilidad hay que dividir entre el total: \(3/(3+1)=0.75\). El denominador de los odds son los casos <strong>desfavorables</strong>, no el total de casos.</p>
+      <p>Otra diferencia práctica: la probabilidad está acotada en \([0,1]\), pero los odds van de \(0\) a \(+\infty\). Odds de 1 equivalen a \(p=0.5\) (tan probable que ocurra como que no); por debajo de 1 el evento es improbable, por encima de 1 es probable.</p>
+    </div>
+    <table>
+      <tr><th>Probabilidad \(p\)</th><th>Odds \(p/(1-p)\)</th><th>Lectura</th></tr>
+      <tr><td class="num">0.10</td><td class="num">0.111</td><td>1 a 9 — nueve veces más probable que <em>no</em> ocurra</td></tr>
+      <tr><td class="num">0.25</td><td class="num">0.333</td><td>1 a 3</td></tr>
+      <tr class="hl"><td class="num">0.50</td><td class="num">1.000</td><td>1 a 1 — el punto de equilibrio</td></tr>
+      <tr><td class="num">0.75</td><td class="num">3.000</td><td>3 a 1</td></tr>
+      <tr><td class="num">0.90</td><td class="num">9.000</td><td>9 a 1</td></tr>
+      <tr><td class="num">0.99</td><td class="num">99.000</td><td>99 a 1</td></tr>
+    </table>
+    <div class="fig">
+      <img src="assets/interpretacion-logistica/odds-probabilidad.png" alt="Curvas de conversión entre probabilidad y odds en ambas direcciones">
+      <div class="fig-caption">Izquierda: los odds crecen lentamente mientras \(p\) es baja y se disparan al infinito cuando \(p\to1\) — por eso duplicar los odds no significa duplicar la probabilidad. Derecha: el camino de regreso, \(p=\text{odds}/(1+\text{odds})\), que satura en 1. El punto rojo marca el caso del modelo con 0 horas de estudio, que se desarrolla más adelante.</div>
+    </div>
+
+    <h2 id="logit">La ecuación del logit</h2>
+    <p>Retomando el despeje, ya se tiene que <strong>odds = \(e^z\)</strong>. Para dejar \(z\) completamente solo se aplica el logaritmo natural (el inverso del exponencial) en ambos lados:</p>
+    <div class="formula">
+      \[ \ln\!\left(\frac{p}{1-p}\right) = \ln\big(e^{z}\big) = z \qquad\Longrightarrow\qquad \boxed{\ \ln(\text{odds}) = mx + b\ } \]
+    </div>
+    <div class="def">
+      <div class="def-label">Definición — logit</div>
+      <p>El <strong>logit</strong> es el logaritmo natural de los odds: \(\operatorname{logit}(p) = \ln\!\big(p/(1-p)\big)\). También se le llama <strong>log-odds</strong>.</p>
+      <p>Esta es la razón por la que la regresión logística se llama "regresión": <em>en la escala del logit el modelo es una recta perfectamente ordinaria</em>. La sigmoide, que se ve curva y complicada, no es más que esa recta vista desde otra escala.</p>
+    </div>
+    <p>Sustituyendo los coeficientes entrenados:</p>
+    <div class="formula">
+      \[ \operatorname{logit} = 0.7541\,x - 2.6767 \]
+    </div>
+    <p>Y ahora sí, una interpretación literal y <strong>correcta</strong>: <em>"por cada hora extra de estudio, el logaritmo natural de los odds de aprobar aumenta en 0.7541; con cero horas de estudio, ese logaritmo vale −2.6767"</em>.</p>
+    <div class="warn">
+      <div class="def-label">Correcto, pero incomunicable</div>
+      <p>"El logaritmo natural de las posibilidades aumenta 0.75" es una frase técnicamente impecable que <strong>nadie fuera del equipo de datos va a entender</strong>. Ningún gerente toma decisiones con log-odds. Por eso el trabajo no termina aquí: hay que salir de la escala logarítmica y regresar a odds (y de ahí a probabilidad), que sí son lenguaje de negocio.</p>
+    </div>
+
+    <h2 id="tres-escalas">Las tres escalas del modelo</h2>
+    <p>Vale la pena detenerse aquí, porque toda la interpretación se juega en entender que el mismo modelo se puede mirar desde tres escalas distintas, conectadas por transformaciones exactas:</p>
+    <table>
+      <tr><th>Escala</th><th>Fórmula</th><th>Rango</th><th>Forma</th><th>Efecto de +1 en \(x\)</th></tr>
+      <tr><td><strong>log-odds</strong></td><td>\(\ln(\text{odds}) = mx+b\)</td><td>\((-\infty,\infty)\)</td><td>recta</td><td><strong>suma</strong> \(m\)</td></tr>
+      <tr><td><strong>odds</strong></td><td>\(\text{odds} = e^{mx+b}\)</td><td>\((0,\infty)\)</td><td>exponencial</td><td><strong>multiplica</strong> por \(e^{m}\)</td></tr>
+      <tr><td><strong>probabilidad</strong></td><td>\(p = \dfrac{1}{1+e^{-(mx+b)}}\)</td><td>\((0,1)\)</td><td>sigmoide</td><td><strong>depende de dónde estés</strong></td></tr>
+    </table>
+    <div class="fig">
+      <img src="assets/interpretacion-logistica/tres-escalas.png" alt="El mismo modelo graficado como log-odds lineal, odds exponencial y probabilidad sigmoide">
+      <div class="fig-caption">Un solo modelo, tres vistas. En log-odds (izquierda) el modelo es literalmente una recta con pendiente 0.75. Al exponenciar (centro) esa recta se convierte en una curva exponencial: los saltos constantes se vuelven factores constantes. Al comprimir a probabilidad (derecha) aparece la sigmoide, con su forma de S y la frontera de decisión en \(x^*=3.55\) horas.</div>
+    </div>
+    <div class="def">
+      <div class="def-label">La regla mnemotécnica</div>
+      <p><strong>Log-odds se suman. Odds se multiplican. Probabilidades ni una cosa ni la otra.</strong> La escala de odds es el punto dulce: es la única de las tres donde el coeficiente se traduce en una regla simple y constante que además se puede decir en voz alta.</p>
+    </div>
+
+    <h2 id="interpretar-b">Interpretar <em>b</em>: el punto de partida</h2>
+    <p>Para salir de la escala logarítmica basta con no aplicar el logaritmo, es decir, quedarse un paso antes:</p>
+    <div class="formula">
+      \[ \text{odds} = e^{z} = e^{\,mx+b} \]
+    </div>
+    <p>Y aquí entra la propiedad de los exponentes que lo cambia todo — <strong>lo que se suma en el exponente, se multiplica en la base</strong>:</p>
+    <div class="formula">
+      \[ x^{a+b} = x^{a}\cdot x^{b} \qquad\Longrightarrow\qquad \text{odds} = e^{\,mx}\cdot e^{\,b} \]
+    </div>
+    <p>El modelo queda factorizado en dos piezas independientes: \(e^{b}\), que no depende de \(x\), y \(e^{mx}\), que sí. Sustituyendo:</p>
+    <div class="formula">
+      \[ \text{odds} = e^{\,0.7541\,x}\cdot e^{-2.6767} \]
+    </div>
+    <p>¿Qué pasa si el estudiante <strong>no estudia nada</strong>? Con \(x=0\), el primer factor se vuelve \(e^{0}=1\) y desaparece:</p>
+    <div class="formula">
+      \[ \text{odds}\big|_{x=0} = 1\cdot e^{-2.6767} = 0.0688 \]
+    </div>
+    <div class="def">
+      <div class="def-label">Interpretación de \(b\)</div>
+      <p>\(e^{b}\) son los <strong>odds base</strong>: las posibilidades de que ocurra el evento cuando todas las variables independientes valen cero.</p>
+      <p>Aquí: unos odds de <strong>0.0688 a 1</strong>. Como es un número incómodo de leer, se escala multiplicando ambos lados por 100: <strong>≈ 6.9 a 100</strong>. Es decir, por cada ~7 escenarios en los que un estudiante que no estudia aprueba, hay 100 en los que reprueba. Invirtiendo la fracción se lee aún más claro: \(1/0.0688 \approx 14.5\), o sea <strong>1 a 14.5</strong> — reprobar es 14.5 veces más probable que aprobar.</p>
+    </div>
+    <div class="warn">
+      <div class="def-label">Ojo con extrapolar el intercepto</div>
+      <p>\(b\) describe el escenario \(x=0\), y ese escenario <strong>puede no existir en los datos</strong>. Aquí funciona porque el dataset sí contiene estudiantes con casi cero horas de estudio (el mínimo es 0.08 h), pero si se modelara, por ejemplo, presión arterial contra edad, "edad = 0" sería una extrapolación sin sentido. Cuando \(x=0\) cae fuera del rango observado, el intercepto es un artefacto matemático necesario para el ajuste, no una predicción confiable. Una solución común es <strong>centrar</strong> la variable (restarle su media), y entonces \(e^{b}\) pasa a ser los odds de un individuo promedio.</p>
+    </div>
+
+    <h2 id="odds-a-p">De odds de vuelta a probabilidad</h2>
+    <p>Los odds ya son comunicables, pero la mayoría de la gente piensa en porcentajes. El puente de regreso se obtiene despejando \(p\) de la definición de odds:</p>
+    <div class="formula-steps">
+      <div class="formula">\[ \text{odds} = \frac{p}{1-p} \]</div>
+      <div class="formula">\[ \frac{1}{\text{odds}} = \frac{1-p}{p} = \frac{1}{p} - 1 \]</div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Se toma el recíproco para poder partir la fracción en una resta</p>
+      <div class="formula">\[ \frac{1}{\text{odds}} + 1 = \frac{1}{p} \qquad\Longrightarrow\qquad \frac{1+\text{odds}}{\text{odds}} = \frac{1}{p} \]</div>
+      <div class="formula">\[ \boxed{\ p = \frac{\text{odds}}{1+\text{odds}}\ } \]</div>
+    </div>
+    <p>Con los odds base calculados arriba:</p>
+    <div class="formula">
+      \[ p\big|_{x=0} = \frac{0.0688}{1+0.0688} = 0.0644 = 6.44\% \]
+    </div>
+    <p>Traducción final del intercepto: <strong>un estudiante que no dedica ninguna hora de estudio a la semana tiene alrededor de 6.4% de probabilidad de aprobar</strong>. Ese sí es un número que se puede poner en una diapositiva.</p>
+    <h3>El caso general: cualquier número de horas</h3>
+    <p>El mismo camino funciona para cualquier valor de \(x\), no solo para cero. Solo hay que arrastrar el factor que depende de las horas, retomando la factorización de la sección anterior:</p>
+    <div class="formula">
+      \[ \text{odds}(x) = \underbrace{e^{b}}_{\text{odds base}} \cdot \underbrace{\big(e^{m}\big)^{x}}_{\text{efecto de }x\text{ horas}} = 0.0688 \cdot (2.1257)^{x} \]
+    </div>
+    <p>Con eso, calcular la probabilidad de un estudiante que dedica <strong>5 horas semanales</strong> son dos pasos:</p>
+    <div class="formula-steps">
+      <div class="formula">\[ \text{odds}(5) = 0.0688 \cdot (2.1257)^{5} = 0.0688 \cdot 43.40 = 2.986 \]</div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Paso 1 — partir de los odds base y aplicar el factor cinco veces</p>
+      <div class="formula">\[ p = \frac{\text{odds}}{1+\text{odds}} = \frac{2.986}{1+2.986} = \frac{2.986}{3.986} = 0.7491 = 74.91\% \]</div>
+      <p style="text-align:center;color:var(--text-3);font-size:.82rem;margin-top:-6px">Paso 2 — convertir esos odds a probabilidad</p>
+    </div>
+    <p>Se lee: <em>"un estudiante que estudia 5 horas a la semana tiene odds de aproximadamente 3 a 1 de aprobar, o sea ~75% de probabilidad"</em>. Repitiendo la cuenta para cada valor de \(x\) se construye exactamente la tabla de la sección <a href="#efecto-marginal">Por qué la probabilidad no se multiplica</a>.</p>
+    <div class="warn">
+      <div class="def-label">El odds ratio NO es los odds</div>
+      <p>El error fácil aquí es tomar el 2.13 y meterlo directo en \(p = \text{odds}/(1+\text{odds})\): \(2.13/3.13 = 68\%\). Ese número no significa nada. El 2.13 es un <strong>factor de cambio</strong> (por cuánto se multiplican los odds), no los odds de nadie.</p>
+      <p>Para obtener los odds de un caso concreto <strong>siempre hay que partir de los odds base \(e^{b}\)</strong> y multiplicar por el factor tantas veces como unidades tenga \(x\). Sin ese \(e^{b}=0.0688\) al frente, la cuenta describe a un estudiante que no existe.</p>
+    </div>
+    <div class="def">
+      <div class="def-label">Atajo</div>
+      <p>Ir de \(z\) a \(p\) pasando por los odds es útil para <em>entender</em> el camino, pero para calcular directamente basta con la sigmoide de siempre: \(p = \sigma(mx+b) = 1/(1+e^{-(0.7541\cdot 5 - 2.6767)}) = 0.7491\). Es exactamente la misma cuenta — la ruta larga solo hace explícito qué significa cada escala.</p>
+      <p>Y en código, sin hacer nada a mano: <code>modelo.predict_proba([[5]])[0, 1]</code>.</p>
+    </div>
+
+    <h2 id="interpretar-m">Interpretar <em>m</em>: el odds ratio</h2>
+    <p>Ahora la parte que depende de \(x\). La pregunta es: si el estudiante dedica <strong>una hora más</strong> a la semana, ¿qué pasa con sus posibilidades? Comparando los odds en \(x+1\) contra los odds en \(x\):</p>
+    <div class="formula">
+      \[ \frac{\text{odds}(x+1)}{\text{odds}(x)} = \frac{e^{\,m(x+1)+b}}{e^{\,mx+b}} = e^{\,m} \]
+    </div>
+    <p>El resultado no depende de \(x\): el cociente siempre vale \(e^m\), sin importar desde dónde se parta. A ese cociente se le llama <strong>odds ratio</strong> (razón de momios).</p>
+    <div class="formula">
+      \[ e^{m} = e^{0.7541} = 2.13 \]
+    </div>
+    <div class="def">
+      <div class="def-label">Interpretación de \(m\)</div>
+      <p><strong>Cada hora extra de estudio semanal multiplica por 2.13 las posibilidades (odds) de aprobar</strong>, manteniendo todo lo demás constante.</p>
+      <p>Equivalentemente, en términos de cambio porcentual: \((e^{m}-1)\times100 = +113\%\) — una hora extra <em>incrementa los odds en un 113%</em>.</p>
+    </div>
+    <div class="warn">
+      <div class="def-label">Tres precisiones que evitan errores de lectura</div>
+      <p><strong>1. Multiplica, no suma.</strong> No es "+2.13 posibilidades", es "×2.13". Es el cambio estructural respecto a la regresión lineal, y viene directamente de que los coeficientes están sumando en un exponente.</p>
+      <p><strong>2. El 2.13 es un factor, no un porcentaje.</strong> Decir "multiplica en 2.13%" es incorrecto: 2.13 es un multiplicador. Si se quiere expresar en porcentaje, el número es +113%.</p>
+      <p><strong>3. Multiplica los <em>odds</em>, no la probabilidad.</strong> Duplicar los odds no duplica la probabilidad — de hecho, casi nunca lo hace. Esto se desarrolla en la siguiente sección.</p>
+    </div>
+    <p>Como el factor es constante, aplicarlo repetidamente compone. Para un salto de \(k\) unidades en \(x\):</p>
+    <div class="formula">
+      \[ \frac{\text{odds}(x+k)}{\text{odds}(x)} = e^{\,mk} = \big(e^{m}\big)^{k} \]
+    </div>
+    <p>Por ejemplo, 2 horas extra multiplican los odds por \(2.13^2 = 4.52\), y 3 horas por \(2.13^3 = 9.61\).</p>
+    <div class="fig">
+      <img src="assets/interpretacion-logistica/odds-multiplicativo.png" alt="Odds de aprobar por hora de estudio en escala logarítmica, mostrando el factor constante 2.13">
+      <div class="fig-caption">Odds de aprobar para cada nivel de horas de estudio, en <strong>escala logarítmica</strong>. Cada barra es 2.13 veces la anterior; en escala log ese crecimiento multiplicativo se ve como una línea recta — la misma recta del logit. La línea punteada en odds = 1 es el punto donde la probabilidad cruza 50%: ocurre entre las 3 y las 4 horas.</div>
+    </div>
+    <div class="def">
+      <div class="def-label">Y si el coeficiente fuera negativo</div>
+      <p>Si \(m &lt; 0\), entonces \(e^{m} &lt; 1\) y el factor <em>reduce</em> los odds. Por ejemplo, \(m=-0.35\) da \(e^{m}=0.70\): cada unidad adicional multiplica los odds por 0.70, es decir, los <strong>reduce en 30%</strong>. Y \(m=0\) da \(e^{0}=1\): la variable no mueve nada. Un odds ratio de 1 es el punto neutro, igual que un coeficiente de 0 lo es en regresión lineal.</p>
+    </div>
+
+    <h2 id="efecto-marginal">Por qué la probabilidad no se multiplica</h2>
+    <p>El factor 2.13 es constante sobre los <em>odds</em>. Sobre la <em>probabilidad</em> el efecto no es constante en absoluto, y esa es precisamente la propiedad más útil del modelo. Calculando la probabilidad estimada para cada nivel de horas:</p>
+    <pre><code class="language-python">horas = np.arange(0, 9)                 # 0, 1, 2, ..., 8
+
+z     = m * horas + b
+odds  = np.exp(z)
+proba = 1 / (1 + np.exp(-z))            # equivalente: modelo.predict_proba(...)[:, 1]
+
+tabla = pd.DataFrame({
+    "horas":  horas,
+    "logit":  z.round(4),
+    "odds":   odds.round(4),
+    "prob_%": (proba * 100).round(2),
+})
+tabla["delta_pp"] = tabla["prob_%"].diff().round(2)   # ganancia respecto a la fila anterior
+print(tabla)</code></pre>
+    <div class="warn">
+      <div class="def-label">Cuidado al construir el vector de horas</div>
+      <p><code>np.linspace(0, 10, 10)</code> <strong>no</strong> devuelve los enteros del 0 al 9: devuelve 10 valores igualmente espaciados entre 0 y 10 <em>incluyendo el 10</em>, con paso 1.111 (0, 1.111, 2.222, …). Si luego se etiquetan como "1 hora", "2 horas", etc., toda la tabla queda desfasada. Para pasos de exactamente una hora se usa <code>np.arange(0, 9)</code> o <code>np.linspace(0, 9, 10)</code>.</p>
+    </div>
+    <table>
+      <tr><th>Horas</th><th>logit \(mx+b\)</th><th>odds \(e^{z}\)</th><th>Probabilidad</th><th>Δ vs. hora anterior</th></tr>
+      <tr><td class="num">0</td><td class="num">−2.6767</td><td class="num">0.069</td><td class="num">6.44 %</td><td class="num">—</td></tr>
+      <tr><td class="num">1</td><td class="num">−1.9226</td><td class="num">0.146</td><td class="num">12.76 %</td><td class="num">+6.32 pp</td></tr>
+      <tr><td class="num">2</td><td class="num">−1.1686</td><td class="num">0.311</td><td class="num">23.71 %</td><td class="num">+10.95 pp</td></tr>
+      <tr><td class="num">3</td><td class="num">−0.4145</td><td class="num">0.661</td><td class="num">39.78 %</td><td class="num">+16.07 pp</td></tr>
+      <tr class="hl"><td class="num">4</td><td class="num">0.3396</td><td class="num">1.404</td><td class="num">58.41 %</td><td class="num">+18.63 pp</td></tr>
+      <tr><td class="num">5</td><td class="num">1.0937</td><td class="num">2.985</td><td class="num">74.91 %</td><td class="num">+16.50 pp</td></tr>
+      <tr><td class="num">6</td><td class="num">1.8478</td><td class="num">6.346</td><td class="num">86.39 %</td><td class="num">+11.48 pp</td></tr>
+      <tr><td class="num">7</td><td class="num">2.6018</td><td class="num">13.488</td><td class="num">93.10 %</td><td class="num">+6.71 pp</td></tr>
+      <tr><td class="num">8</td><td class="num">3.3559</td><td class="num">28.672</td><td class="num">96.63 %</td><td class="num">+3.53 pp</td></tr>
+    </table>
+    <p>Las columnas cuentan tres historias distintas del mismo fenómeno: el <strong>logit sube siempre +0.7541</strong>, los <strong>odds siempre se multiplican por 2.13</strong>, y la <strong>probabilidad sube en cantidades que primero crecen y luego se desploman</strong>.</p>
+    <div class="fig">
+      <img src="assets/interpretacion-logistica/efecto-marginal.png" alt="Probabilidad estimada por hora de estudio y ganancia marginal de cada hora adicional">
+      <div class="fig-caption">Izquierda: la probabilidad por nivel de horas. Derecha: cuánto aporta cada hora individual, en puntos porcentuales. El aporte es máximo en el tramo de 3→4 horas (+18.6 pp), justo donde está la frontera de decisión, y decae en ambas direcciones. La línea roja es la cota teórica \(m/4\), que se explica abajo.</div>
+    </div>
+    <div class="def">
+      <div class="def-label">Lectura de negocio</div>
+      <p>Este es el tipo de conclusión que justifica todo el ejercicio: <strong>las horas 3 y 4 son las que más rinden</strong>. Pasar de 0 a 1 hora casi no mueve la aguja (+6 pp), y pasar de 7 a 8 tampoco (+3.5 pp) — pero por razones opuestas: al inicio se sigue estando muy abajo, y al final ya se estaba muy arriba. Si el recurso escaso es el tiempo del estudiante, la recomendación óptima es empujar a todos hacia el rango de 4–6 horas, no exigirle 8 a quien ya lleva 7.</p>
+    </div>
+    <p>El patrón no es un accidente de este dataset: es geometría de la sigmoide. El efecto marginal es la <strong>derivada</strong> de la probabilidad respecto a \(x\), y la derivada de la sigmoide es máxima justo en su centro:</p>
+    <div class="formula">
+      \[ \frac{\partial p}{\partial x} = m\,p\,(1-p) \]
+    </div>
+    <p>Ese producto \(p(1-p)\) vale 0 cuando \(p\) está pegada a 0 o a 1, y alcanza su máximo (0.25) cuando \(p = 0.5\). Traducido: <strong>una variable mueve más la probabilidad cuando el caso está indeciso, y casi nada cuando el resultado ya está prácticamente definido</strong>.</p>
+
+    <h2 id="regla-4">La regla de dividir entre 4</h2>
+    <p>De la fórmula anterior sale un atajo muy práctico para comunicar un coeficiente sin construir toda la tabla. Como \(p(1-p)\le 0.25\):</p>
+    <div class="formula">
+      \[ \max_x \frac{\partial p}{\partial x} = m \cdot 0.25 = \frac{m}{4} \]
+    </div>
+    <div class="def">
+      <div class="def-label">Regla del ÷4 (<em>divide by four rule</em>)</div>
+      <p>Dividir el coeficiente entre 4 da el <strong>máximo</strong> cambio en probabilidad que una unidad adicional de \(x\) puede producir — el que ocurre justo en la frontera de decisión.</p>
+      <p>Aquí: \(0.7541/4 = 0.1885\), es decir <strong>a lo sumo +18.9 puntos porcentuales por hora extra</strong>. Y en efecto, el mayor salto observado en la tabla es +18.63 pp (de 3 a 4 horas), pegadito a esa cota.</p>
+    </div>
+    <p>Es una cota superior, no un promedio: en la mayoría de los tramos el efecto real es bastante menor. Sirve para responder rápido "¿qué tan fuerte es esta variable?" sin salirse de la escala de probabilidad, que es la que todo el mundo entiende.</p>
+
+    <h2 id="multiple">Varias variables y <em>ceteris paribus</em></h2>
+    <p>Todo lo anterior se extiende sin cambios a un modelo con varias variables independientes. Solo hay que agregar términos al logit:</p>
+    <div class="formula">
+      \[ \ln(\text{odds}) = m_1x_1 + m_2x_2 + \dots + m_kx_k + b \qquad\Longrightarrow\qquad \text{odds} = e^{b}\cdot e^{m_1x_1}\cdot e^{m_2x_2}\cdots e^{m_kx_k} \]
+    </div>
+    <p>Cada coeficiente se sigue leyendo igual: \(e^{m_j}\) es el factor por el que se multiplican los odds al aumentar en una unidad la variable \(x_j\) — pero con una condición que hay que decir explícitamente cada vez.</p>
+    <div class="def">
+      <div class="def-label">Ceteris paribus</div>
+      <p>Locución latina que significa <strong>"manteniendo todo lo demás constante"</strong>. Al interpretar \(m_j\) se está respondiendo: <em>¿qué pasa si muevo únicamente \(x_j\) en una unidad y dejo todas las demás variables exactamente donde estaban?</em></p>
+      <p>No es un tecnicismo decorativo: es la única forma de aislar el efecto de una variable en un modelo con muchas. Si al aumentar las horas de estudio también cambian las horas de sueño, el coeficiente de estudio ya no describe lo que se observaría en la realidad.</p>
+    </div>
+    <div class="warn">
+      <div class="def-label">Asociación, no causalidad</div>
+      <p>"Cada hora extra multiplica los odds por 2.13" describe una <strong>asociación</strong> en los datos observados, no la promesa de que forzar a alguien a estudiar una hora más le multiplicará sus posibilidades por 2.13. Puede haber variables no incluidas en el modelo (motivación, conocimientos previos, dificultad del curso) que expliquen ambas cosas a la vez. Interpretar coeficientes es describir el modelo con precisión; afirmar causalidad requiere un diseño experimental, no un ajuste.</p>
+    </div>
+    <details class="dive">
+      <summary><span class="tag">Profundización</span> Coeficientes de variables categóricas</summary>
+      <div class="dbody">
+        <p>Con variables dummy (0/1) —por ejemplo <code>tiene_internet</code>— la lectura es aún más directa, porque solo existe un salto posible: de 0 a 1. Un coeficiente \(m=0.9\) da \(e^{0.9}=2.46\), que se lee: <strong>los estudiantes con internet tienen 2.46 veces los odds de aprobar</strong> que los que no lo tienen, a igualdad del resto de las variables. Nótese la redacción — "2.46 veces los odds de", no "2.46 veces más probable". Y como siempre, el nivel base es la categoría que se omitió al hacer el one-hot encoding (ver <a href="regresion-avanzada.html">Regresión Avanzada</a>).</p>
+      </div>
+    </details>
+    <details class="dive">
+      <summary><span class="tag">Profundización</span> Combinar modelos: probabilidad + magnitud</summary>
+      <div class="dbody">
+        <p>La logística responde "¿aprueba?" pero no "¿con qué calificación?". Nada impide entrenar en paralelo una <a href="regresion-simple.html">regresión lineal</a> sobre <code>exam_score</code> con las mismas variables, y cruzar ambas lecturas: la logística da la probabilidad de cruzar el umbral y la lineal da la calificación esperada. Es un patrón muy común en la industria — en riesgo crediticio, por ejemplo, un modelo estima la <em>probabilidad</em> de impago y otro el <em>monto</em> expuesto; la decisión se toma con el producto de ambos.</p>
+      </div>
+    </details>
+
+    <h2 id="escalado">Escalado vs. interpretación</h2>
+    <p>Aquí aparece una tensión real entre dos buenas prácticas que apuntan en direcciones opuestas:</p>
+    <table>
+      <tr><th>Escalar ayuda a…</th><td>que el gradiente descendente <strong>converja rápido</strong>, evitando las curvas de nivel alargadas que lo hacen zigzaguear (ver <a href="feature-scaling.html">Feature Scaling</a>).</td></tr>
+      <tr><th>Escalar estorba a…</th><td>la <strong>interpretación</strong>: los coeficientes salen expresados en unidades escaladas (desviaciones estándar, o proporciones de 0 a 1), no en horas de estudio.</td></tr>
+    </table>
+    <p>Si se entrena sobre datos estandarizados con Z-score, el coeficiente ya no dice "por cada hora extra" sino "<strong>por cada desviación estándar extra</strong>". Interpretarlo como si fueran horas es un error silencioso — nada falla, simplemente la conclusión reportada está mal.</p>
+    <div class="warn">
+      <div class="def-label">Ninguna librería revierte el escalado por ti</div>
+      <p><code>scikit-learn</code> devuelve los coeficientes en el espacio de la matriz <code>X</code> que se le pasó. Si esa matriz venía de un <code>StandardScaler</code>, los coeficientes están en unidades escaladas y ahí se quedan — ni <code>Pipeline</code> ni <code>StandardScaler</code> los devuelven a las unidades originales. La conversión hay que hacerla a mano.</p>
+    </div>
+    <h3>Cómo revertir los coeficientes a la escala original</h3>
+    <p>El truco es puramente algebraico: sustituir la definición de la variable escalada dentro del logit y reagrupar. Con <strong>estandarización Z-score</strong>, \(x_{esc} = (x-\mu)/\sigma\):</p>
+    <div class="formula">
+      \[ z = m_{esc}\,\frac{x-\mu}{\sigma} + b_{esc} = \underbrace{\frac{m_{esc}}{\sigma}}_{m}\,x + \underbrace{b_{esc} - \frac{m_{esc}\,\mu}{\sigma}}_{b} \]
+    </div>
+    <p>Con <strong>Min-Max</strong>, \(x_{esc} = (x-x_{min})/(x_{max}-x_{min})\), el mismo procedimiento da:</p>
+    <div class="formula">
+      \[ m = \frac{m_{esc}}{x_{max}-x_{min}} \qquad\qquad b = b_{esc} - \frac{m_{esc}\,x_{min}}{x_{max}-x_{min}} \]
+    </div>
+    <pre><code class="language-python">from sklearn.preprocessing import StandardScaler
+
+escalador = StandardScaler().fit(X)
+modelo_esc = LogisticRegression().fit(escalador.transform(X), y)
+
+m_esc, b_esc = modelo_esc.coef_[0][0], modelo_esc.intercept_[0]
+mu, sigma = escalador.mean_[0], escalador.scale_[0]
+
+m_original = m_esc / sigma
+b_original = b_esc - m_esc * mu / sigma
+
+print(f"escalado : m = {m_esc:.4f}   b = {b_esc:.4f}")     # m = 1.7397   b = 0.3452
+print(f"revertido: m = {m_original:.4f}   b = {b_original:.4f}")  # m = 0.7537   b = -2.6753
+print(f"odds ratio por hora: {np.exp(m_original):.2f}")     # 2.12</code></pre>
+    <div class="fig">
+      <img src="assets/interpretacion-logistica/coeficientes-escalado.png" alt="Comparación del coeficiente m entrenado con datos crudos, Z-score y Min-Max, antes y después de revertir el escalado">
+      <div class="fig-caption">El mismo modelo entrenado de tres formas. Sin revertir, el coeficiente parece valer 0.754, 1.740 o 5.866 según cómo se escalaron los datos — tres números incomparables entre sí. Al aplicar la conversión los tres aterrizan en ~0.754, el valor en unidades de horas de estudio. (Las diferencias en el tercer decimal vienen de la regularización L2 que <code>LogisticRegression</code> aplica por defecto, que penaliza distinto según la escala de la variable.)</div>
+    </div>
+    <div class="def">
+      <div class="def-label">Regla práctica</div>
+      <p>Escalar para <strong>entrenar</strong>, revertir para <strong>interpretar</strong>. Y si el modelo es pequeño, las variables ya vienen en escalas parecidas y la convergencia no es un problema (como en este dataset), entrenar sin escalar y ahorrarse el paso de conversión es perfectamente legítimo.</p>
+    </div>
+    <details class="dive">
+      <summary><span class="tag">Profundización</span> Cuando NO conviene revertir</summary>
+      <div class="dbody">
+        <p>Hay un caso en el que los coeficientes escalados son <em>preferibles</em>: cuando lo que se quiere es <strong>comparar la importancia relativa</strong> de varias variables. Un coeficiente de 0.75 por hora de estudio y uno de 0.002 por peso de ingreso mensual no son comparables — están en unidades distintas. Estandarizados, ambos dicen "efecto de una desviación estándar", y ahí sí la comparación tiene sentido. La regla se vuelve: <strong>escala original para comunicar efectos concretos, escala estandarizada para rankear variables</strong>.</p>
+      </div>
+    </details>
+
+    <h2 id="statsmodels">Incertidumbre: statsmodels y el IC del odds ratio</h2>
+    <p>Los coeficientes son estimaciones a partir de una muestra, así que traen incertidumbre. <code>scikit-learn</code> no la reporta; <a href="regresion-statsmodels.html">statsmodels</a> sí, con el mismo <code>summary()</code> que ya se usó en regresión lineal:</p>
+    <pre><code class="language-python">import statsmodels.api as sm
+
+X_sm = sm.add_constant(df[["study_hours"]])       # agrega la columna del intercepto
+resultado = sm.Logit(df["aprueba"], X_sm).fit()
+print(resultado.summary())
+
+# Coeficientes e intervalos, ya convertidos a odds ratio
+print(np.exp(resultado.params))
+print(np.exp(resultado.conf_int()))</code></pre>
+    <pre><code>                 coef    std err          z      P>|z|      [0.025      0.975]
+------------------------------------------------------------------------------
+const         -2.6769      0.042    -63.929      0.000      -2.759      -2.595
+study_hours    0.7541      0.010     73.995      0.000       0.734       0.774</code></pre>
+    <p>Exponenciando la fila de <code>study_hours</code> se obtiene el odds ratio con su intervalo de confianza al 95%:</p>
+    <div class="formula">
+      \[ e^{0.7541} = 2.13 \,, \qquad \text{IC}_{95\%} = \big[e^{0.734},\ e^{0.774}\big] = [2.08,\ 2.17] \]
+    </div>
+    <div class="def">
+      <div class="def-label">Cómo se reporta</div>
+      <p>"Cada hora adicional de estudio semanal se asocia con odds de aprobar <strong>2.13 veces mayores</strong> (IC 95%: 2.08–2.17; \(p&lt;0.001\))". Esa es la forma estándar en cualquier reporte serio o artículo académico.</p>
+      <p>El detalle clave: <strong>el intervalo del odds ratio se obtiene exponenciando los extremos del intervalo del coeficiente</strong>, no aplicando ± al odds ratio. Y como \(e^{m}\) es una transformación no lineal, el intervalo resultante <em>no</em> queda simétrico alrededor de 2.13.</p>
+    </div>
+    <div class="warn">
+      <div class="def-label">El valor neutro del odds ratio es 1, no 0</div>
+      <p>Un coeficiente no significativo tiene un intervalo que <strong>cruza el 0</strong>; su odds ratio correspondiente tiene un intervalo que <strong>cruza el 1</strong> (porque \(e^{0}=1\)). Si el IC del odds ratio es, digamos, \([0.87,\ 1.31]\), la variable no muestra evidencia de efecto en ninguna dirección.</p>
+    </div>
+
+    <h2 id="plantilla">Plantilla para reportar resultados</h2>
+    <p>Resumen operativo de todo el módulo — el orden en que conviene atacar cualquier modelo logístico ya entrenado:</p>
+    <table>
+      <tr><th>#</th><th>Paso</th><th>Cuenta</th><th>En el ejemplo</th></tr>
+      <tr><td>1</td><td>Revertir el escalado, si se escaló</td><td>\(m = m_{esc}/\sigma\)</td><td>no aplica (sin escalar)</td></tr>
+      <tr><td>2</td><td>Odds base (todas las \(x=0\))</td><td>\(e^{b}\)</td><td>0.069 → "1 a 14.5"</td></tr>
+      <tr><td>3</td><td>Probabilidad base</td><td>\(e^{b}/(1+e^{b})\)</td><td>6.44 %</td></tr>
+      <tr><td>4</td><td>Odds ratio por variable</td><td>\(e^{m_j}\)</td><td>2.13 por hora</td></tr>
+      <tr><td>5</td><td>Cambio porcentual en odds</td><td>\((e^{m_j}-1)\times100\)</td><td>+113 %</td></tr>
+      <tr><td>6</td><td>Máximo efecto en probabilidad</td><td>\(m_j/4\)</td><td>+18.9 pp</td></tr>
+      <tr><td>7</td><td>Frontera de decisión</td><td>\(x^{*}=-b/m\)</td><td>3.55 horas</td></tr>
+      <tr><td>8</td><td>Incertidumbre</td><td>\(e^{\text{IC}(m_j)}\)</td><td>[2.08, 2.17]</td></tr>
+    </table>
+    <p>Y las frases que salen de ahí, listas para usar:</p>
+    <ul>
+      <li>"Un estudiante que <strong>no estudia</strong> tiene ~6.4% de probabilidad de aprobar."</li>
+      <li>"Cada <strong>hora extra</strong> de estudio semanal multiplica por <strong>2.13</strong> sus posibilidades de aprobar (+113% en odds), manteniendo lo demás constante."</li>
+      <li>"Ese efecto se traduce, <strong>como máximo</strong>, en +18.9 puntos porcentuales de probabilidad por hora — y solo cerca de las <strong>3.5 horas</strong>, que es donde el resultado está más indeciso."</li>
+      <li>"A partir de <strong>6 horas</strong> semanales la probabilidad ya supera el 86% y cada hora adicional aporta menos de 7 puntos: el esfuerzo marginal deja de rendir."</li>
+    </ul>
+
+    <h2 id="mas-alla">Interpretabilidad más allá de la logística</h2>
+    <p>La regresión lineal y la logística comparten una virtud que los modelos siguientes del curso van perdiendo: sus parámetros <strong>significan algo por sí mismos</strong>. Un coeficiente es una frase.</p>
+    <p>Los modelos que vienen —redes neuronales, árboles de decisión, bosques aleatorios— cambian ese trato: ganan capacidad predictiva y pierden lectura directa.</p>
+    <table>
+      <tr><th>Modelo</th><th>¿Se puede interpretar?</th></tr>
+      <tr><td>Regresión lineal / logística</td><td><strong>Sí, directamente.</strong> Cada coeficiente es un efecto con unidades y signo.</td></tr>
+      <tr><td>Árbol de decisión</td><td><strong>Sí, si es pequeño.</strong> Se lee como una lista de reglas si-entonces. Un árbol muy profundo deja de ser legible en la práctica.</td></tr>
+      <tr><td>Bosque aleatorio / boosting</td><td><strong>No directamente.</strong> Son cientos de árboles promediados; no hay "un coeficiente" que leer.</td></tr>
+      <tr><td>Red neuronal</td><td><strong>No directamente.</strong> Los pesos de las capas ocultas no tienen significado individual interpretable.</td></tr>
+    </table>
+    <p>"No directamente" no es lo mismo que "imposible". Existe toda un área —<strong>interpretabilidad post-hoc</strong>— dedicada a extraer explicaciones de modelos de caja negra: <strong>importancia por permutación</strong> (cuánto empeora el modelo al desordenar una variable), <strong>SHAP</strong> (cuánto aportó cada variable a cada predicción individual) y <strong>gráficos de dependencia parcial</strong> (la forma del efecto promedio de una variable). Son herramientas aproximadas y más costosas de calcular, pero permiten responder preguntas de negocio con modelos que de otro modo serían opacos.</p>
+    <div class="def">
+      <div class="def-label">El criterio para elegir</div>
+      <p>Si el objetivo es <strong>predecir</strong> lo mejor posible, conviene el modelo más potente que los datos aguanten. Si el objetivo es <strong>explicar</strong> —fijar una política, justificar una decisión ante un regulador, entender qué palanca mover—, un modelo interpretable con un poco menos de accuracy suele valer mucho más que una caja negra impecable. La regresión logística sigue siendo el estándar en medicina, riesgo crediticio y ciencias sociales precisamente por eso.</p>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  hljs.highlightAll();
+  const heads = document.querySelectorAll('h2[id],h3[id]');
+  const links = document.querySelectorAll('.toc-sidebar a');
+  const obs = new IntersectionObserver(e => {
+    e.forEach(en => {
+      if (en.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector(`.toc-sidebar a[href="#${en.target.id}"]`);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, {rootMargin:'-15% 0px -70% 0px'});
+  heads.forEach(h => obs.observe(h));
+</script>
+</body>
+</html>

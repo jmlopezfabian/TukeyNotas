@@ -992,6 +992,207 @@ def gen_regresion_logistica():
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# MÓDULO: interpretacion-logistica
+# ──────────────────────────────────────────────────────────────────────────────
+def gen_interpretacion_logistica():
+    D = Path("docs/assets/interpretacion-logistica")
+    D.mkdir(parents=True, exist_ok=True)
+
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import MinMaxScaler
+
+    VERDE = "#5ecf8a"
+    NARANJA = "#e0a458"
+
+    df = pd.read_csv("data/csvs/examenes.csv")
+    df["aprueba"] = (df["exam_score"] >= 60).astype(int)
+    X = df[["study_hours"]].values
+    y = df["aprueba"].values
+
+    modelo = LogisticRegression().fit(X, y)
+    m = modelo.coef_[0][0]
+    b = modelo.intercept_[0]
+
+    horas = np.linspace(0, 8, 400)
+    logit = m * horas + b
+    odds = np.exp(logit)
+    proba = 1 / (1 + np.exp(-logit))
+    frontera = -b / m
+
+    # --- tres-escalas.png ---
+    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4))
+    fig.suptitle("El mismo modelo visto en tres escalas", fontsize=12)
+
+    axes[0].plot(horas, logit, color=ACCENT, linewidth=2.2)
+    axes[0].axhline(0, color=TEXT3, linestyle=":", linewidth=1)
+    axes[0].set_title("log-odds (logit) — se SUMA", fontsize=10.5)
+    axes[0].set_ylabel("ln(odds) = mx + b")
+    axes[0].annotate(f"cada hora  +{m:.2f}", xy=(5.2, m * 5.2 + b),
+                     xytext=(0.6, 2.1), color=TEXT2, fontsize=9,
+                     arrowprops=dict(arrowstyle="->", color=TEXT3, lw=1))
+
+    axes[1].plot(horas, odds, color=NARANJA, linewidth=2.2)
+    axes[1].axhline(1, color=TEXT3, linestyle=":", linewidth=1)
+    axes[1].set_title("odds — se MULTIPLICA", fontsize=10.5)
+    axes[1].set_ylabel("odds = e^(mx+b)")
+    axes[1].annotate(f"cada hora  ×{np.exp(m):.2f}", xy=(6.2, np.exp(m * 6.2 + b)),
+                     xytext=(0.4, 20), color=TEXT2, fontsize=9,
+                     arrowprops=dict(arrowstyle="->", color=TEXT3, lw=1))
+
+    axes[2].plot(horas, proba, color=VERDE, linewidth=2.2)
+    axes[2].axhline(0.5, color=TEXT3, linestyle=":", linewidth=1)
+    axes[2].axvline(frontera, color=RED, linestyle="--", linewidth=1.2)
+    axes[2].set_title("probabilidad — ni suma ni multiplica", fontsize=10.5)
+    axes[2].set_ylabel("P(aprueba | horas)")
+    axes[2].set_ylim(-0.03, 1.03)
+    axes[2].annotate(f"x* = {frontera:.2f} h", xy=(frontera, 0.5),
+                     xytext=(4.3, 0.22), color=TEXT2, fontsize=9,
+                     arrowprops=dict(arrowstyle="->", color=TEXT3, lw=1))
+
+    for ax in axes:
+        ax.set_xlabel("Horas de estudio")
+        ax.grid(True)
+
+    plt.tight_layout()
+    save(D / "tres-escalas.png")
+
+    # --- odds-probabilidad.png ---
+    p_grid = np.linspace(0.001, 0.97, 400)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2))
+    fig.suptitle("Odds y probabilidad: dos formas de decir lo mismo", fontsize=12)
+
+    axes[0].plot(p_grid, p_grid / (1 - p_grid), color=NARANJA, linewidth=2.2)
+    axes[0].axhline(1, color=TEXT3, linestyle=":", linewidth=1)
+    for pv, txt in [(0.5, "p = 0.50\nodds = 1  (1 a 1)"),
+                    (0.75, "p = 0.75\nodds = 3  (3 a 1)"),
+                    (0.90, "p = 0.90\nodds = 9  (9 a 1)")]:
+        axes[0].scatter([pv], [pv / (1 - pv)], color=RED, s=38, zorder=5)
+        axes[0].annotate(txt, xy=(pv, pv / (1 - pv)), xytext=(pv - 0.42, pv / (1 - pv) + 2.2),
+                         color=TEXT2, fontsize=8.5,
+                         arrowprops=dict(arrowstyle="->", color=TEXT3, lw=1))
+    axes[0].set_xlabel("Probabilidad  p")
+    axes[0].set_ylabel("odds = p / (1 − p)")
+    axes[0].set_title("De probabilidad a odds", fontsize=10.5)
+    axes[0].set_ylim(0, 16)
+    axes[0].grid(True)
+
+    o_grid = np.linspace(0.001, 16, 400)
+    axes[1].plot(o_grid, o_grid / (1 + o_grid), color=VERDE, linewidth=2.2)
+    axes[1].axhline(0.5, color=TEXT3, linestyle=":", linewidth=1)
+    o0 = np.exp(b)
+    axes[1].scatter([o0], [o0 / (1 + o0)], color=RED, s=38, zorder=5)
+    axes[1].annotate(f"odds = {o0:.3f}  →  p = {o0/(1+o0)*100:.2f}%\n(0 horas de estudio)",
+                     xy=(o0, o0 / (1 + o0)), xytext=(2.0, 0.16),
+                     color=TEXT2, fontsize=8.5,
+                     arrowprops=dict(arrowstyle="->", color=TEXT3, lw=1))
+    axes[1].set_xlabel("odds")
+    axes[1].set_ylabel("p = odds / (1 + odds)")
+    axes[1].set_title("De odds a probabilidad", fontsize=10.5)
+    axes[1].set_ylim(0, 1.03)
+    axes[1].grid(True)
+
+    plt.tight_layout()
+    save(D / "odds-probabilidad.png")
+
+    # --- odds-multiplicativo.png ---
+    h_int = np.arange(0, 8)
+    odds_int = np.exp(m * h_int + b)
+
+    fig, ax = plt.subplots(figsize=(9, 4.6))
+    ax.bar(h_int, odds_int, color=NARANJA, edgecolor=BORDER, width=0.6, zorder=3)
+    ax.set_yscale("log")
+    ax.axhline(1, color=TEXT3, linestyle=":", linewidth=1.2)
+    ax.text(-0.42, 1.12, "odds = 1  (p = 50 %)", color=TEXT3, fontsize=8, ha="left")
+    for i in range(len(h_int) - 1):
+        ax.annotate("", xy=(h_int[i + 1], odds_int[i + 1]), xytext=(h_int[i], odds_int[i]),
+                    arrowprops=dict(arrowstyle="->", color=ACCENT, lw=1.2))
+    ax.set_ylim(odds_int[0] * 0.45, odds_int[-1] * 3.4)
+    ax.text(0.03, 0.94, f"cada paso de 1 hora multiplica los odds por  e^{m:.4f} = {np.exp(m):.2f}",
+            transform=ax.transAxes, color=TEXT, fontsize=9.5)
+    for xi, oi in zip(h_int, odds_int):
+        ax.text(xi, oi * 1.25, f"{oi:.2f}", ha="center", color=TEXT2, fontsize=8)
+    ax.set_xlabel("Horas de estudio")
+    ax.set_ylabel("odds de aprobar (escala log)")
+    ax.set_title("En escala de odds el efecto es multiplicativo, no aditivo", fontsize=12)
+    ax.grid(True, axis="y", zorder=0)
+    save(D / "odds-multiplicativo.png")
+
+    # --- efecto-marginal.png ---
+    p_int = 1 / (1 + np.exp(-(m * h_int + b)))
+    deltas = np.diff(p_int) * 100
+    centros = h_int[:-1] + 0.5
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.3))
+    fig.suptitle("El efecto de una hora extra NO es constante", fontsize=12)
+
+    axes[0].plot(horas, proba, color=VERDE, linewidth=2.2)
+    axes[0].scatter(h_int, p_int, color=RED, s=30, zorder=5)
+    for xi, pi in zip(h_int, p_int):
+        axes[0].text(xi + 0.08, pi - 0.055, f"{pi*100:.1f}%", color=TEXT2, fontsize=8)
+    axes[0].axhline(0.5, color=TEXT3, linestyle=":", linewidth=1)
+    axes[0].axvline(frontera, color=RED, linestyle="--", linewidth=1)
+    axes[0].set_xlabel("Horas de estudio")
+    axes[0].set_ylabel("P(aprueba)")
+    axes[0].set_title("Probabilidad estimada por hora", fontsize=10.5)
+    axes[0].set_ylim(-0.03, 1.03)
+    axes[0].grid(True)
+
+    axes[1].bar(centros, deltas, color=ACCENT, edgecolor=BORDER, width=0.72, zorder=3)
+    axes[1].axhline(m / 4 * 100, color=RED, linestyle="--", linewidth=1.4,
+                    label=f"cota máxima  m/4 = {m/4*100:.2f} pp")
+    for c, d in zip(centros, deltas):
+        axes[1].text(c, d + 0.5, f"{d:.1f}", ha="center", color=TEXT2, fontsize=8)
+    axes[1].set_xlabel("Tramo de una hora  (de x a x+1)")
+    axes[1].set_ylabel("Δ probabilidad (puntos porcentuales)")
+    axes[1].set_title("Ganancia de cada hora adicional", fontsize=10.5)
+    axes[1].set_ylim(0, m / 4 * 100 + 4)
+    axes[1].legend(fontsize=8)
+    axes[1].grid(True, axis="y", zorder=0)
+
+    plt.tight_layout()
+    save(D / "efecto-marginal.png")
+
+    # --- coeficientes-escalado.png ---
+    sc_z = StandardScaler().fit(X)
+    mod_z = LogisticRegression().fit(sc_z.transform(X), y)
+    m_z, b_z = mod_z.coef_[0][0], mod_z.intercept_[0]
+    mu, sd = sc_z.mean_[0], sc_z.scale_[0]
+
+    sc_mm = MinMaxScaler().fit(X)
+    mod_mm = LogisticRegression().fit(sc_mm.transform(X), y)
+    m_mm, b_mm = mod_mm.coef_[0][0], mod_mm.intercept_[0]
+    lo, hi = X.min(), X.max()
+
+    etiquetas = ["Sin escalar", "Z-score", "Min-Max"]
+    entrenados = [m, m_z, m_mm]
+    revertidos = [m, m_z / sd, m_mm / (hi - lo)]
+    pos = np.arange(3)
+
+    fig, ax = plt.subplots(figsize=(9, 4.6))
+    ax.bar(pos - 0.19, entrenados, width=0.36, color=RED, edgecolor=BORDER,
+           label="m tal como sale del entrenamiento", zorder=3)
+    ax.bar(pos + 0.19, revertidos, width=0.36, color=VERDE, edgecolor=BORDER,
+           label="m devuelto a la escala original", zorder=3)
+    for i in range(3):
+        ax.text(pos[i] - 0.19, entrenados[i] + 0.12, f"{entrenados[i]:.3f}",
+                ha="center", color=TEXT2, fontsize=8.5)
+        ax.text(pos[i] + 0.19, revertidos[i] + 0.12, f"{revertidos[i]:.3f}",
+                ha="center", color=TEXT2, fontsize=8.5)
+    ax.axhline(m, color=TEXT3, linestyle=":", linewidth=1.2)
+    ax.text(-0.52, m_mm * 1.12, f"línea punteada: m sin escalar = {m:.3f}", color=TEXT3, fontsize=8, ha="left")
+    ax.set_ylim(0, max(entrenados) * 1.22)
+    ax.set_xticks(pos)
+    ax.set_xticklabels(etiquetas)
+    ax.set_ylabel("Coeficiente m")
+    ax.set_title("Escalar cambia el coeficiente — revertirlo lo devuelve a horas de estudio", fontsize=11.5)
+    ax.legend(fontsize=8.5)
+    ax.grid(True, axis="y", zorder=0)
+    save(D / "coeficientes-escalado.png")
+
+    print("→ interpretacion-logistica: OK")
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # MAIN
 # ──────────────────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
@@ -1005,4 +1206,5 @@ if __name__ == "__main__":
     gen_pruebas_hipotesis()
     gen_problemas_regresion()
     gen_regresion_logistica()
+    gen_interpretacion_logistica()
     print("\nListo. Todas las imágenes generadas.")

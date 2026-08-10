@@ -102,6 +102,7 @@
       <li><a href="#learning-rate-practico">Eligiendo el learning rate</a></li>
       <li><a href="#normalizacion-superficie">m y b en conjunto: curvas de nivel</a></li>
       <li><a href="#logistic-vs-ecm-practico">Log Loss vs ECM en la práctica</a></li>
+      <li><a href="#siguiente">Siguiente paso: leer los coeficientes</a></li>
     </ol>
   </aside>
 
@@ -394,6 +395,9 @@ print(f"Resultado: m={m:.4f}, b={b:.4f}")</code></pre>
       <div class="fig-caption">En este dataset en particular, ambas funciones de costo llegan a valores de <code>m</code> y <code>b</code> casi idénticos, y convergen en un número de iteraciones similar. El ECM incluso muestra un pequeño rebote al inicio — un indicio de que su superficie no es tan bien portada como la del Log Loss.</div>
     </div>
     <p>Que en este caso el resultado sea parecido no invalida la teoría: es un dataset simple, con clases bien separadas por una sola variable, donde el ECM sobre la sigmoide no alcanza a mostrar sus mínimos locales. En problemas más complejos esa garantía de convexidad que da el Log Loss (y que el ECM sobre una sigmoide no tiene) sí marca la diferencia entre converger de forma confiable o no.</p>
+
+    <h2 id="siguiente">Siguiente paso: leer los coeficientes</h2>
+    <p>Con el modelo ya entrenado queda la pregunta que realmente aporta valor: <strong>¿qué significan \(m\) y \(b\)?</strong> A diferencia de la regresión lineal, no se pueden leer en su valor original — hay que pasar por los <em>odds</em> y el <em>odds ratio</em>. Ese es el tema del módulo <a href="interpretacion-logistica.html">13 — Interpretación de Coeficientes</a>.</p>
 
   </main>
 </div>
