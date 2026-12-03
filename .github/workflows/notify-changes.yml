@@ -9,52 +9,72 @@ on:
 jobs:
   notify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Detect changed modules and send notifications
         env:
           WEBHOOK_URL: ${{ secrets.DS_EXERCISES_WEBHOOK_URL }}
           WEBHOOK_SECRET: ${{ secrets.DS_EXERCISES_WEBHOOK_SECRET }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
+          BEFORE: ${{ github.event.before }}
         run: |
+          # Compara todo el push, no solo el último commit. Si el commit anterior
+          # no existe (rama nueva, force push), usa el padre de HEAD.
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            BASE=$BEFORE
+          else
+            BASE=$(git rev-parse HEAD~1)
+          fi
+
           send_notification() {
             local file=$1
             local change_type=$2
-            local module_name
+            local module_name message payload response http_code body
             module_name=$(basename "$file" .html)
+
+            # Asunto del commit que tocó el archivo; evita mandar "Merge pull request #N".
+            message=$(git log -1 --no-merges --format=%s "$BASE..HEAD" -- "$file")
+            message=${message:-$COMMIT_MSG}
 
             echo "Notifying: $module_name ($change_type)"
             payload=$(jq -n \
               --arg module_name "$module_name" \
               --arg change_type "$change_type" \
               --arg file_path "$file" \
-              --arg commit_message "$COMMIT_MSG" \
+              --arg commit_message "$message" \
               '{module_name: $module_name, change_type: $change_type, file_path: $file_path, commit_message: $commit_message}')
 
-            response=$(curl -s -L -w "\n%{http_code}" -X POST "$WEBHOOK_URL/notifications/webhook" \
+            # Sin --retry: un reintento tras un timeout podría duplicar el aviso.
+            response=$(curl -s -L --connect-timeout 10 --max-time 60 -w "\n%{http_code}" \
+              -X POST "$WEBHOOK_URL/notifications/webhook" \
               -H "Content-Type: application/json" \
               -H "X-Webhook-Secret: $WEBHOOK_SECRET" \
               -d "$payload")
-            http_code=$(echo "$response" | tail -1)
-            body=$(echo "$response" | head -n -1)
+            http_code=$(echo "$response" | tail -n 1)
+            body=$(echo "$response" | sed '$d')
             if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
               echo "OK ($http_code): $module_name notified"
             else
-              echo "ERROR: failed to notify $module_name — HTTP $http_code — $body"
-              exit 1
+              echo "::error::failed to notify $module_name — HTTP $http_code — $body"
+              return 1
             fi
           }
 
-          ADDED=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'docs/*.html')
-          MODIFIED=$(git diff --name-only --diff-filter=M HEAD~1 HEAD -- 'docs/*.html')
+          ADDED=$(git diff --name-only --diff-filter=A "$BASE" HEAD -- 'docs/*.html')
+          MODIFIED=$(git diff --name-only --diff-filter=M "$BASE" HEAD -- 'docs/*.html')
 
+          # Un fallo no detiene los demás avisos, pero el job termina en rojo.
+          failed=0
           for f in $ADDED; do
-            send_notification "$f" "new"
+            send_notification "$f" "new" || failed=1
           done
 
           for f in $MODIFIED; do
-            send_notification "$f" "update"
+            send_notification "$f" "update" || failed=1
           done
+
+          exit $failed
