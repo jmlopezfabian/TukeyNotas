@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLMs, Entorno y Prompts — Clases DS Tukey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  :root{--bg:#0f0f11;--bg-alt:#17171b;--border:#2a2a30;--accent:#6c7fea;--accent-dim:rgba(108,127,234,.1);--text:#e2e2e8;--text-2:#8a8a9a;--text-3:#525260}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:15px}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  nav{border-bottom:1px solid var(--border);padding:0 2.5rem;height:52px;display:flex;align-items:center;position:sticky;top:0;background:var(--bg);z-index:100}
+  .nav-left{display:flex;align-items:center;gap:10px;font-size:13px}
+  .nav-left a{color:var(--text-2)}.nav-left a:hover{color:var(--text);text-decoration:none}
+  .nav-sep{color:var(--text-3)}.nav-current{color:var(--text);font-weight:500}
+  /* LAYOUT */
+  .wrap{display:flex;justify-content:center;gap:2rem;max-width:1020px;margin:0 auto;padding:48px 2.5rem 80px}
+  /* SIDEBAR */
+  .toc-sidebar{flex:0 0 210px;position:sticky;top:72px;align-self:flex-start;max-height:calc(100vh - 90px);overflow-y:auto;padding-top:2rem;font-family:'Inter',sans-serif;font-size:.78rem;line-height:1.5}
+  .toc-sidebar h2{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin:0 0 .75rem}
+  .toc-sidebar ol{margin:0;padding:0 0 0 1rem;list-style:decimal}
+  .toc-sidebar ol ol{margin-top:.2rem;font-size:.95em}
+  .toc-sidebar li{margin:.3rem 0}
+  .toc-sidebar a{color:var(--text-2);text-decoration:none;transition:color .15s}
+  .toc-sidebar a:hover,.toc-sidebar a.active{color:var(--accent)}
+  /* CONTENT */
+  .content{flex:1;min-width:0}
+  .page-head{padding-bottom:28px;border-bottom:1px solid var(--border);margin-bottom:40px}
+  .page-mod{font-size:11px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;font-family:'JetBrains Mono',monospace}
+  h1{font-size:1.85rem;font-weight:700;letter-spacing:-.4px;line-height:1.2;color:var(--text)}
+  .lead{margin-top:12px;color:var(--text-2);font-size:.95rem;line-height:1.75}
+  h2{font-size:1.15rem;font-weight:700;letter-spacing:-.2px;color:var(--text);margin:44px 0 14px}
+  h3{font-size:.95rem;font-weight:600;color:var(--text);margin:26px 0 10px}
+  p{color:var(--text-2);margin-bottom:14px}
+  ul,ol{padding-left:1.4em;margin-bottom:14px;color:var(--text-2)}li{margin-bottom:5px}
+  strong{color:var(--text);font-weight:600}
+  code{font-family:'JetBrains Mono',monospace;font-size:.82em;background:var(--bg-alt);padding:2px 5px;border-radius:4px;border:1px solid var(--border);color:#c9d1d9}
+  pre{margin:18px 0;border-radius:8px;border:1px solid var(--border);overflow-x:auto}
+  pre code{background:none;border:none;padding:0;font-size:.83rem;line-height:1.65}
+  .def{border-left:2px solid var(--accent);background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .def .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .def p{margin:0;font-size:.9rem}
+  .def p + p{margin-top:10px}
+  .warn{border-left:2px solid #ea6c6c;background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .warn .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#ea6c6c;margin-bottom:6px}
+  .warn p{margin:0;font-size:.9rem}
+  .warn p + p{margin-top:10px}
+  .formula{background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:18px 22px;margin:18px 0;text-align:center;overflow-x:auto;color:var(--text)}
+  .formula-steps .formula{margin:10px 0}
+  details{border:1px solid var(--border);border-radius:8px;margin:18px 0;overflow:hidden}
+  details.ex{border-left:2px solid var(--accent)}details.dive{border-left:2px solid var(--text-3)}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;font-size:.875rem;color:var(--text-2);display:flex;align-items:center;gap:8px;list-style:none;background:var(--bg-alt);user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";color:var(--accent);transition:transform .2s;font-size:.75rem}
+  details[open] summary::before{transform:rotate(90deg)}
+  details[open] summary{color:var(--text)}
+  .dbody{padding:16px 18px;border-top:1px solid var(--border)}
+  .dbody>*:last-child{margin-bottom:0}
+  .tag{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--text-3);margin-right:4px}
+  .fig{margin:22px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg-alt)}
+  .fig img{display:block;width:100%;height:auto}
+  .fig-caption{padding:8px 14px;font-size:.78rem;color:var(--text-3);border-top:1px solid var(--border)}
+  .nb-ref{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:.85rem;flex-wrap:wrap}
+  .nb-label{font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3);background:var(--bg-alt);border:1px solid var(--border);padding:3px 8px;border-radius:4px}
+  .nb-refs{margin-bottom:40px}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.85rem}
+  th,td{padding:8px 12px;border:1px solid var(--border);text-align:left;color:var(--text-2)}
+  th{background:var(--bg-alt);color:var(--text);font-weight:600}
+  td.num{font-family:'JetBrains Mono',monospace;text-align:right}
+  tr.hl td{background:rgba(108,127,234,.07);color:var(--text)}
+  @media(max-width:860px){.toc-sidebar{display:none}}
+  /* EXTRA (gen-ai) */
+  .diagram{margin:22px 0;border:1px solid var(--border);border-radius:8px;background:var(--bg-alt);overflow:hidden}
+  .diagram .scroll{padding:14px;overflow-x:auto}
+  .diagram svg{display:block;width:100%;height:auto;min-width:560px}
+  .cites{font-size:.78em;color:var(--text-3);white-space:nowrap}
+  a.cite{color:var(--text-2)}
+  ol.refs{font-size:13px;line-height:1.55;padding-left:2em}
+  ol.refs li{margin-bottom:9px;overflow-wrap:anywhere;scroll-margin-top:70px}
+  ol.refs li:target{background:var(--accent-dim);border-radius:4px}
+  h2,h3{scroll-margin-top:70px}
+  .tabla{overflow-x:auto}
+  .archivo{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-2);margin:18px 0 -10px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <a href="../index.html">Inicio</a>
+    <span class="nav-sep">/</span>
+    <span class="nav-current">LLMs, Entorno y Prompts</span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <aside class="toc-sidebar">
+    <h2>Contenido</h2>
+    <ol>
+<li><a href="#llm">¿Qué es un LLM?</a>
+<ol>
+<li><a href="#tokens">Tokens</a></li>
+<li><a href="#tradicional">ML tradicional vs. LLM</a></li>
+</ol>
+</li>
+<li><a href="#entorno">Preparar el entorno</a>
+<ol>
+<li><a href="#venv">Ambientes virtuales</a></li>
+<li><a href="#env">Variables de entorno y <code>.env</code></a></li>
+<li><a href="#primera-llamada">Tu primera llamada a Gemini</a></li>
+</ol>
+</li>
+<li><a href="#prompts">Escribir buenos prompts</a>
+<ol>
+<li><a href="#anatomia">Anatomía de un prompt</a></li>
+<li><a href="#fstrings">f-strings para armar prompts</a></li>
+<li><a href="#shots">Zero-shot y few-shot</a></li>
+</ol>
+</li>
+<li><a href="#proyecto">Proyecto: clasificador de opiniones</a>
+<ol>
+<li><a href="#parseo">El punto débil: <code>split(",")</code></a></li>
+<li><a href="#estructurada">Mejor: salida estructurada</a></li>
+<li><a href="#razonamiento">¿Por qué <code>razonamiento</code> va primero?</a></li>
+</ol>
+</li>
+<li><a href="#ejercicios">Ejercicios</a>
+</li>
+<li><a href="#fuentes">Fuentes</a>
+</li>
+    </ol>
+  </aside>
+
+  <main class="content">
+    <div class="page-head">
+      <div class="page-mod">G1 — fundamentos</div>
+      <h1>LLMs, Entorno y Prompts</h1>
+      <p class="lead">Qué es un LLM, cómo preparar un proyecto sin exponer tu API key y cómo escribir un prompt que convierta opiniones de clientes en datos que puedes filtrar y contar.</p>
+    </div>
+
+    <div class="nb-refs">
+<div class="nb-ref"><span class="nb-label">Código</span><a href="https://github.com/jmlopezfabian/TukeyNotas/tree/main/notebooks/gen_ai" target="_blank">notebooks/gen_ai/</a></div>
+<div class="nb-ref"><span class="nb-label">Módulo siguiente</span><a href="genai-contexto.html">G2 — Batching, Async y Contexto</a></div>
+    </div>
+
+<h2 id="llm">¿Qué es un LLM?</h2>
+<p>Un <em>Large Language Model</em> recibe texto (el <strong>prompt</strong>) y produce texto. Por dentro no trabaja con palabras, sino con <strong>tokens</strong>: trozos de texto. Genera la respuesta prediciendo un token tras otro <span class="cites">[<a class="cite" href="#ref-1">1</a>]</span>.</p>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 84" role="img" aria-label="Un LLM recibe texto y produce texto; por dentro trabaja con tokens."><defs><marker id="m-llm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="10" y="15" width="150" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="85.0" y="39.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Texto</text><text x="85.0" y="56.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">prompt</text><rect x="200" y="15" width="150" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="275.0" y="39.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Tokens</text><text x="275.0" y="56.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">trozos con un número</text><rect x="390" y="15" width="150" height="54" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="465.0" y="39.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><text x="465.0" y="56.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">predice el siguiente token</text><rect x="580" y="15" width="150" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="655.0" y="39.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Texto</text><text x="655.0" y="56.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">token por token</text><path d="M160 42H198" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-llm)"/><path d="M350 42H388" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-llm)"/><path d="M540 42H578" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-llm)"/></svg></div><div class="fig-caption">Un LLM recibe texto y produce texto; por dentro trabaja con tokens.</div></div>
+<p>El esquema "texto → LLM → texto" es una buena primera aproximación. Muchos modelos actuales aceptan además otros formatos: <code>gemini-3.5-flash-lite</code>, el que usamos en clase, recibe texto, imagen, video, audio y PDF, y responde con texto <span class="cites">[<a class="cite" href="#ref-2">2</a>]</span>.</p>
+<div class="warn"><div class="def-label">Puede equivocarse con mucha seguridad</div><p>Un LLM puede generar texto fluido pero falso. A eso se le llama <strong>alucinación</strong> <span class="cites">[<a class="cite" href="#ref-1">1</a>]</span>. Contrasta la salida cuando el dato importe.</p></div>
+
+<h3 id="tokens">Tokens</h3>
+<p>En Gemini, un token equivale a unos 4 caracteres, y 100 tokens a entre 60 y 80 palabras en inglés <span class="cites">[<a class="cite" href="#ref-3">3</a>]</span>. Es una aproximación: cada modelo tiene su propio tokenizador y el mismo texto puede dar conteos distintos.</p>
+<div class="tabla"><table>
+<tr><th>Concepto</th><th>Qué tiene que ver con los tokens</th></tr>
+<tr><td>Costo</td><td>Las API de pago suelen cobrar por tokens de entrada y de salida, con precios distintos.</td></tr>
+<tr><td>Ventana de contexto</td><td>Cuántos tokens puede procesar el modelo en una llamada. En Flash-Lite 3.5: 1,048,576 de entrada <span class="cites">[<a class="cite" href="#ref-2">2</a>]</span>.</td></tr>
+<tr><td>Límite de salida</td><td>Cuánto puede generar en una respuesta. En Flash-Lite 3.5: 65,536 <span class="cites">[<a class="cite" href="#ref-2">2</a>]</span>.</td></tr>
+</table></div>
+<details class="dive"><summary><span class="tag">Profundización</span>Contar tokens desde Python</summary><div class="dbody">
+<p><code>count_tokens</code> cuenta solo la entrada <span class="cites">[<a class="cite" href="#ref-3">3</a>]</span>. Después de una llamada, <code>usage_metadata</code> dice lo que realmente se usó.</p>
+<pre><code class="language-python">conteo = client.models.count_tokens(model=MODEL, contents="La lavadora se desprograma.")
+print(conteo.total_tokens)
+
+respuesta = client.models.generate_content(model=MODEL, contents="Hola")
+print(respuesta.usage_metadata.total_token_count)</code></pre></div></details>
+
+<h3 id="tradicional">ML tradicional vs. LLM</h3>
+<p>Antes de los LLM, clasificar opiniones significaba convertir el texto en números y entrenar un clasificador (por ejemplo, Naive Bayes) con ejemplos ya etiquetados <span class="cites">[<a class="cite" href="#ref-4">4</a>]</span>. Dos formas clásicas de hacerlo son <span class="cites">[<a class="cite" href="#ref-5">5</a>]</span>:</p>
+<ul>
+<li><strong>Bag of Words:</strong> cuenta cuántas veces aparece cada palabra, sin importar el orden: <code>[3, 0, 0, 1]</code>.</li>
+<li><strong>TF-IDF:</strong> en lugar del conteo usa un peso, que baja para las palabras que aparecen en casi todos los textos: <code>[0.7, 0.5]</code>.</li>
+</ul>
+<div class="tabla"><table>
+<tr><th></th><th>Vectorizar + clasificador</th><th>LLM</th></tr>
+<tr><td>Datos etiquetados</td><td>Necesarios</td><td>Pocos o ninguno</td></tr>
+<tr><td>Agregar un campo</td><td>Etiquetar y volver a entrenar</td><td>Cambiar el prompt</td></tr>
+<tr><td>Costo por predicción</td><td>Bajo</td><td>Mayor</td></tr>
+</table></div>
+
+<h2 id="entorno">Preparar el entorno</h2>
+<h3 id="venv">Ambientes virtuales</h3>
+<p>Un <strong>ambiente virtual</strong> es una carpeta con su propio intérprete de Python y sus propios paquetes. Así, cada proyecto tiene sus versiones sin afectar a los demás.</p>
+<pre><code class="language-bash">python3 -m venv venv                 # crear (una vez por proyecto)
+source venv/bin/activate             # activar en macOS / Linux
+# venv\Scripts\Activate.ps1          # activar en Windows (PowerShell)
+
+pip install google-genai python-dotenv pandas
+pip freeze &gt; requirements.txt        # guardar versiones exactas
+pip install -r requirements.txt      # reproducir en otra computadora
+deactivate                           # salir</code></pre>
+<div class="def"><div class="def-label">¿Contiene su propia copia de Python?</div>
+<p>Casi: contiene <strong>una copia o un enlace simbólico</strong> al ejecutable, según la plataforma <span class="cites">[<a class="cite" href="#ref-6">6</a>]</span>. Lo que de verdad aísla son los <strong>paquetes instalados</strong>. La biblioteca estándar sigue viniendo de la instalación original.</p>
+<p>Activarlo es una comodidad: también puedes ejecutar directamente <code>venv/bin/python hola.py</code> <span class="cites">[<a class="cite" href="#ref-6">6</a>]</span>.</p></div>
+<div class="warn"><div class="def-label">No muevas ni subas la carpeta venv</div><p>Los ambientes no son portables. Si cambias el proyecto de lugar, borra <code>venv/</code> y créalo otra vez <span class="cites">[<a class="cite" href="#ref-6">6</a>]</span>. Lo que se comparte es <code>requirements.txt</code>.</p></div>
+
+<h3 id="env">Variables de entorno y <code>.env</code></h3>
+<p>Una <strong>variable de entorno</strong> es un par <code>NOMBRE=valor</code> que vive fuera del código. El archivo <code>.env</code> (<em>dot env</em>) las guarda en la carpeta del proyecto, y <code>python-dotenv</code> las carga al arrancar.</p>
+<p class="archivo">.env</p>
+<pre><code class="language-ini"># sin espacios alrededor del =
+API_KEY_GOOGLE=tu_clave_aqui
+GOOGLE_MODEL=gemini-3.5-flash-lite</code></pre>
+<p class="archivo">.gitignore</p>
+<pre><code class="language-ini">.env
+venv/
+__pycache__/</code></pre>
+<ul>
+<li><code>os.getenv("NOMBRE")</code> regresa siempre un <code>str</code>, o <code>None</code> si no existe. Igual que con <code>input()</code>, los números se convierten con <code>int()</code> o <code>float()</code>.</li>
+<li>Si la variable ya existía en el sistema, <code>load_dotenv()</code> <strong>no</strong> la sobrescribe, salvo que uses <code>override=True</code> <span class="cites">[<a class="cite" href="#ref-7">7</a>]</span>.</li>
+<li>Sube un <code>.env.example</code> con los nombres y sin los secretos, para que otros sepan qué configurar.</li>
+</ul>
+<div class="warn"><div class="def-label">Si tu clave se filtró</div><p>Si apareció en un repositorio, una captura o un video, <strong>revócala y crea otra</strong>. Agregar el archivo al <code>.gitignore</code> después, o borrar la línea, no la quita del historial.</p></div>
+
+<h3 id="primera-llamada">Tu primera llamada a Gemini</h3>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/01_primera_llamada.py" target="_blank">01_primera_llamada.py</a></p>
+<pre><code class="language-python">import os
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()                                  # lee el .env y carga sus variables
+
+API_KEY = os.getenv("API_KEY_GOOGLE")
+MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash-lite")
+
+if not API_KEY:
+    raise SystemExit("Falta API_KEY_GOOGLE en el archivo .env")
+
+client = genai.Client(api_key=API_KEY)
+
+pregunta = input("Ingresa tu pregunta: ")
+respuesta = client.models.generate_content(model=MODEL, contents=pregunta)
+print(respuesta.text)</code></pre>
+<p>El nombre <code>API_KEY_GOOGLE</code> lo elegimos nosotros, por eso lo pasamos a mano. Si la variable se llama <code>GEMINI_API_KEY</code> o <code>GOOGLE_API_KEY</code>, el SDK la detecta solo y basta con <code>genai.Client()</code>; si existen las dos, gana <code>GOOGLE_API_KEY</code> <span class="cites">[<a class="cite" href="#ref-8">8</a>]</span>.</p>
+<p>Google recomienda hoy la API <em>Interactions</em> para proyectos nuevos; <code>generate_content</code>, la que usamos en clase, sigue soportada <span class="cites">[<a class="cite" href="#ref-9">9</a>]</span>.</p>
+
+<h2 id="prompts">Escribir buenos prompts</h2>
+<h3 id="anatomia">Anatomía de un prompt</h3>
+<p>En clase lo dividimos en tres partes: <strong>cómo queremos que actúe</strong>, <strong>las reglas</strong> y <strong>la petición</strong>. Las guías de Google, Anthropic y OpenAI coinciden en lo esencial: dar un rol, ser específico, incluir ejemplos y separar las instrucciones de los datos <span class="cites">[<a class="cite" href="#ref-10">10</a>, <a class="cite" href="#ref-11">11</a>, <a class="cite" href="#ref-12">12</a>]</span>.</p>
+<pre><code class="language-markdown">Eres un especialista en análisis de opiniones.      ← cómo actúa
+
+Clasifica como POSITIVA, NEGATIVA o NEUTRA.          ← reglas
+No repitas la opinión en tu respuesta.
+
+&lt;opinion&gt;                                            ← petición / dato
+Llegó rota y no prende.
+&lt;/opinion&gt;</code></pre>
+<p>Las etiquetas tipo XML no son obligatorias. Lo importante es <strong>delimitar</strong> y ser consistente.</p>
+
+<h3 id="fstrings">f-strings para armar prompts</h3>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/02_fstrings.py" target="_blank">02_fstrings.py</a></p>
+<pre><code class="language-python">opinion = "Lava bien, pero se desprograma."
+
+# f-string: se rellena EN ESTA LÍNEA, así que `opinion` ya debe existir
+print(f"Analiza esta opinión: {opinion}")
+
+# Plantilla normal (sin f): se rellena después, con .format()
+PLANTILLA = "Analiza esta opinión: {opinion}"
+for texto in ["Excelente lavadora.", "Llegó rota."]:
+    print(PLANTILLA.format(opinion=texto))</code></pre>
+<div class="warn"><div class="def-label">Error común</div><p>Usar las dos cosas a la vez: <code>f"...{opinion}..."</code> y luego <code>.format(opinion)</code>. El f-string ya rellenó el hueco, así que <code>.format()</code> no aporta nada. Y si la opinión trae una llave <code>{</code>, el programa puede tronar.</p></div>
+
+<h3 id="shots">Zero-shot y few-shot</h3>
+<ul>
+<li><strong>Zero-shot:</strong> solo describes la tarea.</li>
+<li><strong>One-shot:</strong> agregas un ejemplo.</li>
+<li><strong>Few-shot:</strong> agregas algunos ejemplos dentro del prompt.</li>
+</ul>
+<p>En ningún caso se reentrena el modelo: los ejemplos son texto que se manda en la llamada <span class="cites">[<a class="cite" href="#ref-13">13</a>]</span>. Por eso few-shot <strong>no</strong> es fine-tuning. Cuida que sean coherentes y variados, porque demasiados pueden hacer que el modelo se ajuste de más a ellos <span class="cites">[<a class="cite" href="#ref-10">10</a>]</span>.</p>
+
+<h2 id="proyecto">Proyecto: clasificador de opiniones</h2>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 130" role="img" aria-label="De texto no estructurado a campos que sí se pueden filtrar y contar."><defs><marker id="m-clasificar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="10" y="38" width="190" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="105.0" y="62.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Opinión</text><text x="105.0" y="79.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">texto libre</text><rect x="280" y="38" width="160" height="54" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="360.0" y="62.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><text x="360.0" y="79.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">prompt con reglas</text><rect x="520" y="8" width="210" height="32" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="625.0" y="29.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">razonamiento</text><rect x="520" y="49" width="210" height="32" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="625.0" y="70.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">sentimiento</text><rect x="520" y="90" width="210" height="32" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="625.0" y="111.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">requiere_asistencia</text><path d="M200 65H278" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-clasificar)"/><path d="M440 65C480 65 480 24 518 24" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-clasificar)"/><path d="M440 65H518" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-clasificar)"/><path d="M440 65C480 65 480 106 518 106" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-clasificar)"/></svg></div><div class="fig-caption">De texto no estructurado a campos que sí se pueden filtrar y contar.</div></div>
+<p>Esta es la versión de clase, ordenada: un prompt por opinión y el resultado en un DataFrame. Incluye la <strong>descripción del producto</strong>, porque "no aguantó 50 kg" no es una falla si la lavadora promete 22.</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/03_clasificador.py" target="_blank">03_clasificador.py</a></p>
+<pre><code class="language-python">import os
+import pandas as pd
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()
+client = genai.Client(api_key=os.getenv("API_KEY_GOOGLE"))
+MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash-lite")
+
+opiniones = [
+    "Es un excelente producto, sus controles son fáciles y ahorra agua.",
+    "1 año con ella, es buena lavando pero se desprograma continuamente.",
+    "Super maaaaaal, no aguantó mi cobija de tigre de 50 kg",
+]
+
+filas = []
+for opinion in opiniones:
+    prompt = f"""
+Eres un experto en análisis de opiniones de productos.
+
+Desglosa la opinión en:
+- Sentimiento: POSITIVO, NEGATIVO o NEUTRO
+- Requiere atención al cliente: SI o NO
+- Coincide con la descripción: NO cuando la queja pide algo que el producto
+  nunca prometió; SI en cualquier otro caso
+
+&lt;descripcion_producto&gt;
+Lavadora de carga superior. Capacidad máxima: 22 kg.
+&lt;/descripcion_producto&gt;
+
+&lt;formato_de_salida&gt;
+Responde únicamente SENTIMIENTO,ATENCION,COINCIDE
+Ejemplo 1: POSITIVO,NO,SI
+Ejemplo 2: NEGATIVO,SI,SI
+&lt;/formato_de_salida&gt;
+
+&lt;opinion&gt;
+{opinion}
+&lt;/opinion&gt;
+"""
+    respuesta = client.models.generate_content(model=MODEL, contents=prompt)
+    filas.append([campo.strip() for campo in respuesta.text.split(",")])
+
+df = pd.DataFrame(filas, columns=["sentimiento", "atencion", "coincide"])
+df.insert(0, "opinion", opiniones)
+print(df)</code></pre>
+<h3 id="parseo">El punto débil: <code>split(",")</code></h3>
+<p>Le <em>pedimos</em> un formato, pero nada obliga al modelo a respetarlo. Por eso conviene limpiar y validar:</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/04_parseo.py" target="_blank">04_parseo.py</a></p>
+<pre><code class="language-python"># Respuestas simuladas: así puede contestar el modelo a la MISMA instrucción
+respuestas = [
+    "POSITIVO,NO,SI",
+    " NEGATIVO, SI, SI\n",                       # espacios y salto de línea
+    "Claro, aquí está el análisis: NEGATIVO",    # texto extra y faltan campos
+]
+
+for r in respuestas:
+    campos = [c.strip() for c in r.split(",")]
+    if len(campos) == 3 and campos[0] in {"POSITIVO", "NEGATIVO", "NEUTRO"}:
+        print("ok      ", campos)
+    else:
+        print("inválida", campos)</code></pre>
+<h3 id="estructurada">Mejor: salida estructurada</h3>
+<p>En lugar de pedir comas, le damos un <strong>esquema</strong>. El modelo responde en JSON y Pydantic lo valida. Aun así, un JSON con la forma correcta puede traer una clasificación equivocada.</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/05_salida_estructurada.py" target="_blank">05_salida_estructurada.py</a></p>
+<pre><code class="language-python">import os
+from typing import Literal
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+from pydantic import BaseModel, Field
+
+
+class Analisis(BaseModel):
+    razonamiento: str = Field(description="Explicación breve, antes de clasificar")
+    sentimiento: Literal["POSITIVA", "NEGATIVA", "NEUTRA"]
+    requiere_asistencia: bool
+
+
+load_dotenv()
+client = genai.Client(api_key=os.getenv("API_KEY_GOOGLE"))
+MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash-lite")
+
+respuesta = client.models.generate_content(
+    model=MODEL,
+    contents="No está chida, tiene muy poca potencia. Y mi producto llegó roto",
+    config=types.GenerateContentConfig(
+        system_instruction="Eres especialista en análisis de opiniones de productos.",
+        response_mime_type="application/json",
+        response_schema=Analisis,
+    ),
+)
+
+analisis = Analisis.model_validate_json(respuesta.text)   # valida tipos y valores
+print(analisis.sentimiento, analisis.requiere_asistencia)
+print(analisis.razonamiento)</code></pre>
+<p>La documentación actual de Google muestra la misma idea con la API Interactions, usando <code>response_format</code> <span class="cites">[<a class="cite" href="#ref-14">14</a>]</span>.</p>
+
+<h3 id="razonamiento">¿Por qué <code>razonamiento</code> va primero?</h3>
+<p>El modelo escribe de izquierda a derecha. Si razona <strong>antes</strong> de clasificar, ese texto puede influir en la etiqueta. Si lo hace <strong>después</strong>, solo explica una decisión ya tomada.</p>
+<ul>
+<li>Pedir pasos intermedios mejora tareas de aritmética, sentido común y razonamiento simbólico <span class="cites">[<a class="cite" href="#ref-15">15</a>]</span>.</li>
+<li>La ganancia se concentra en matemáticas y lógica; en otras tareas es mucho menor <span class="cites">[<a class="cite" href="#ref-16">16</a>]</span>. En sentimiento simple, no esperes milagros.</li>
+<li>La explicación puede sonar bien y <strong>no ser la causa real</strong> de la respuesta <span class="cites">[<a class="cite" href="#ref-17">17</a>]</span>. Sirve para revisar, no como prueba.</li>
+</ul>
+
+<h2 id="ejercicios">Ejercicios</h2>
+<details class="ex"><summary><span class="tag">Ejercicio 1</span>En el <code>.env</code> escribes <code>MAX_OPINIONES=10</code>. ¿Por qué falla <code>range(os.getenv("MAX_OPINIONES"))</code>?</summary><div class="dbody"><p>Porque <code>os.getenv</code> regresa el texto <code>"10"</code>. Se corrige con <code>range(int(os.getenv("MAX_OPINIONES", "10")))</code>.</p></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 2</span>Agrega al clasificador estructurado un campo <code>categoria</code> con los valores ENVIO, CALIDAD, PRECIO u OTRO.</summary><div class="dbody"><p>Basta con una línea en la clase <code>Analisis</code>, sin tocar listas ni índices:</p><pre><code class="language-python">categoria: Literal["ENVIO", "CALIDAD", "PRECIO", "OTRO"]</code></pre></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 3</span>¿Qué archivos subes a GitHub: <code>.env</code>, <code>.env.example</code>, <code>venv/</code>, <code>requirements.txt</code>?</summary><div class="dbody"><p>Solo <code>.env.example</code> y <code>requirements.txt</code>. Los otros dos contienen secretos o archivos propios de tu computadora.</p></div></details>
+
+<h2 id="fuentes">Fuentes</h2>
+<ol class="refs">
+<li id="ref-1">Jurafsky, D. y Martin, J. H. (2026). <em>Speech and Language Processing</em>, cap. 1. <a href="https://web.stanford.edu/~jurafsky/slp3/1.pdf" target="_blank">https://web.stanford.edu/~jurafsky/slp3/1.pdf</a>. Consultado el 2026-11-17.</li>
+<li id="ref-2">Google. Gemini 3.5 Flash-Lite. <a href="https://aistudio.google.com/docs/models/gemini-3.5-flash-lite" target="_blank">https://aistudio.google.com/docs/models/gemini-3.5-flash-lite</a>. Consultado el 2026-12-02.</li>
+<li id="ref-3">Google. Tokens, API de Gemini. <a href="https://aistudio.google.com/docs/tokens" target="_blank">https://aistudio.google.com/docs/tokens</a>. Consultado el 2026-12-02.</li>
+<li id="ref-4">Jurafsky, D. y Martin, J. H. (2026). <em>Speech and Language Processing</em>, apéndice B (Naive Bayes y sentimiento). <a href="https://web.stanford.edu/~jurafsky/slp3/B.pdf" target="_blank">https://web.stanford.edu/~jurafsky/slp3/B.pdf</a>. Consultado el 2026-11-17.</li>
+<li id="ref-5">scikit-learn. Text feature extraction (Bag of Words y TF-IDF). <a href="https://scikit-learn.org/stable/modules/feature_extraction.html" target="_blank">https://scikit-learn.org/stable/modules/feature_extraction.html</a>. Consultado el 2026-11-17.</li>
+<li id="ref-6">Python. venv — Creation of virtual environments. <a href="https://docs.python.org/3/library/venv.html" target="_blank">https://docs.python.org/3/library/venv.html</a>. Consultado el 2026-12-02.</li>
+<li id="ref-7">python-dotenv. <a href="https://github.com/theskumar/python-dotenv" target="_blank">https://github.com/theskumar/python-dotenv</a>. Consultado el 2026-12-02.</li>
+<li id="ref-8">Google. Using Gemini API keys. <a href="https://aistudio.google.com/docs/api-key" target="_blank">https://aistudio.google.com/docs/api-key</a>. Consultado el 2026-12-02.</li>
+<li id="ref-9">Google. Interactions API. <a href="https://aistudio.google.com/docs/interactions" target="_blank">https://aistudio.google.com/docs/interactions</a>. Consultado el 2026-12-02.</li>
+<li id="ref-10">Google. Prompting strategies. <a href="https://aistudio.google.com/docs/prompting-strategies" target="_blank">https://aistudio.google.com/docs/prompting-strategies</a>. Consultado el 2026-12-02.</li>
+<li id="ref-11">Anthropic. Prompting best practices. <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices" target="_blank">https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices</a>. Consultado el 2026-12-02.</li>
+<li id="ref-12">OpenAI. Prompt engineering. <a href="https://developers.openai.com/api/docs/guides/prompt-engineering" target="_blank">https://developers.openai.com/api/docs/guides/prompt-engineering</a>. Consultado el 2026-12-02.</li>
+<li id="ref-13">Brown, T. B. et al. (2020). Language Models are Few-Shot Learners. <a href="https://arxiv.org/abs/2005.14165" target="_blank">https://arxiv.org/abs/2005.14165</a>. Consultado el 2026-12-02.</li>
+<li id="ref-14">Google. Structured outputs. <a href="https://aistudio.google.com/docs/structured-output" target="_blank">https://aistudio.google.com/docs/structured-output</a>. Consultado el 2026-12-02.</li>
+<li id="ref-15">Wei, J. et al. (2022). Chain-of-Thought Prompting Elicits Reasoning in Large Language Models. <a href="https://arxiv.org/abs/2201.11903" target="_blank">https://arxiv.org/abs/2201.11903</a>. Consultado el 2026-12-02.</li>
+<li id="ref-16">Sprague, Z. et al. (2024). To CoT or not to CoT?. <a href="https://arxiv.org/abs/2409.12183" target="_blank">https://arxiv.org/abs/2409.12183</a>. Consultado el 2026-12-02.</li>
+<li id="ref-17">Turpin, M. et al. (2023). Language Models Don't Always Say What They Think. <a href="https://arxiv.org/abs/2305.04388" target="_blank">https://arxiv.org/abs/2305.04388</a>. Consultado el 2026-12-02.</li>
+</ol>
+
+  </main>
+</div>
+
+<script>
+  hljs.highlightAll();
+  const heads = document.querySelectorAll('h2[id],h3[id]');
+  const links = document.querySelectorAll('.toc-sidebar a');
+  const obs = new IntersectionObserver(e => {
+    e.forEach(en => {
+      if (en.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector(`.toc-sidebar a[href="#${en.target.id}"]`);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, {rootMargin:'-15% 0px -70% 0px'});
+  heads.forEach(h => obs.observe(h));
+</script>
+</body>
+</html>

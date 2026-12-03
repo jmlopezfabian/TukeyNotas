@@ -32,6 +32,14 @@ Notas, código y ejercicios del curso de Ciencia de Datos. Cada módulo correspo
 | 13 | Interpretación de Coeficientes (Logística) | [interpretacion-logistica.html](docs/interpretacion-logistica.html) | [regresion_logistica3.ipynb](notebooks/regresion_logistica/regresion_logistica3.ipynb) |
 | — | Ejercicios Prácticos | [ejercicios.html](docs/ejercicios.html) | [ejercicios_practicos.ipynb](notebooks/ejercicios/ejercicios_practicos.ipynb) |
 
+### Gen AI
+
+| # | Módulo | Página | Código |
+|---|--------|--------|--------|
+| G1 | LLMs, Entorno y Prompts | [genai-fundamentos.html](docs/genai-fundamentos.html) | [gen_ai/](notebooks/gen_ai/) |
+| G2 | Batching, Async y Contexto | [genai-contexto.html](docs/genai-contexto.html) | [gen_ai/](notebooks/gen_ai/) |
+| G3 | Agentes, Tools y Claude Code | [genai-agentes.html](docs/genai-agentes.html) | [gen_ai/](notebooks/gen_ai/) |
+
 ## Instalación
 
 ```bash
@@ -67,3 +75,4 @@ streamlit run app.py
 - statsmodels, scikit-learn, scipy
 - streamlit
 - jupyter
+- google-genai, python-dotenv (módulos Gen AI; requieren `API_KEY_GOOGLE` en un `.env`, ver `notebooks/gen_ai/.env.example`)

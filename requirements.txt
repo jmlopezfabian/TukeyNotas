@@ -7,3 +7,5 @@ scipy
 statsmodels
 scikit-learn
 jupyter
+google-genai
+python-dotenv

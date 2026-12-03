@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentes, Tools y Claude Code — Clases DS Tukey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  :root{--bg:#0f0f11;--bg-alt:#17171b;--border:#2a2a30;--accent:#6c7fea;--accent-dim:rgba(108,127,234,.1);--text:#e2e2e8;--text-2:#8a8a9a;--text-3:#525260}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:15px}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  nav{border-bottom:1px solid var(--border);padding:0 2.5rem;height:52px;display:flex;align-items:center;position:sticky;top:0;background:var(--bg);z-index:100}
+  .nav-left{display:flex;align-items:center;gap:10px;font-size:13px}
+  .nav-left a{color:var(--text-2)}.nav-left a:hover{color:var(--text);text-decoration:none}
+  .nav-sep{color:var(--text-3)}.nav-current{color:var(--text);font-weight:500}
+  /* LAYOUT */
+  .wrap{display:flex;justify-content:center;gap:2rem;max-width:1020px;margin:0 auto;padding:48px 2.5rem 80px}
+  /* SIDEBAR */
+  .toc-sidebar{flex:0 0 210px;position:sticky;top:72px;align-self:flex-start;max-height:calc(100vh - 90px);overflow-y:auto;padding-top:2rem;font-family:'Inter',sans-serif;font-size:.78rem;line-height:1.5}
+  .toc-sidebar h2{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin:0 0 .75rem}
+  .toc-sidebar ol{margin:0;padding:0 0 0 1rem;list-style:decimal}
+  .toc-sidebar ol ol{margin-top:.2rem;font-size:.95em}
+  .toc-sidebar li{margin:.3rem 0}
+  .toc-sidebar a{color:var(--text-2);text-decoration:none;transition:color .15s}
+  .toc-sidebar a:hover,.toc-sidebar a.active{color:var(--accent)}
+  /* CONTENT */
+  .content{flex:1;min-width:0}
+  .page-head{padding-bottom:28px;border-bottom:1px solid var(--border);margin-bottom:40px}
+  .page-mod{font-size:11px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;font-family:'JetBrains Mono',monospace}
+  h1{font-size:1.85rem;font-weight:700;letter-spacing:-.4px;line-height:1.2;color:var(--text)}
+  .lead{margin-top:12px;color:var(--text-2);font-size:.95rem;line-height:1.75}
+  h2{font-size:1.15rem;font-weight:700;letter-spacing:-.2px;color:var(--text);margin:44px 0 14px}
+  h3{font-size:.95rem;font-weight:600;color:var(--text);margin:26px 0 10px}
+  p{color:var(--text-2);margin-bottom:14px}
+  ul,ol{padding-left:1.4em;margin-bottom:14px;color:var(--text-2)}li{margin-bottom:5px}
+  strong{color:var(--text);font-weight:600}
+  code{font-family:'JetBrains Mono',monospace;font-size:.82em;background:var(--bg-alt);padding:2px 5px;border-radius:4px;border:1px solid var(--border);color:#c9d1d9}
+  pre{margin:18px 0;border-radius:8px;border:1px solid var(--border);overflow-x:auto}
+  pre code{background:none;border:none;padding:0;font-size:.83rem;line-height:1.65}
+  .def{border-left:2px solid var(--accent);background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .def .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .def p{margin:0;font-size:.9rem}
+  .def p + p{margin-top:10px}
+  .warn{border-left:2px solid #ea6c6c;background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .warn .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#ea6c6c;margin-bottom:6px}
+  .warn p{margin:0;font-size:.9rem}
+  .warn p + p{margin-top:10px}
+  .formula{background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:18px 22px;margin:18px 0;text-align:center;overflow-x:auto;color:var(--text)}
+  .formula-steps .formula{margin:10px 0}
+  details{border:1px solid var(--border);border-radius:8px;margin:18px 0;overflow:hidden}
+  details.ex{border-left:2px solid var(--accent)}details.dive{border-left:2px solid var(--text-3)}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;font-size:.875rem;color:var(--text-2);display:flex;align-items:center;gap:8px;list-style:none;background:var(--bg-alt);user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";color:var(--accent);transition:transform .2s;font-size:.75rem}
+  details[open] summary::before{transform:rotate(90deg)}
+  details[open] summary{color:var(--text)}
+  .dbody{padding:16px 18px;border-top:1px solid var(--border)}
+  .dbody>*:last-child{margin-bottom:0}
+  .tag{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--text-3);margin-right:4px}
+  .fig{margin:22px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg-alt)}
+  .fig img{display:block;width:100%;height:auto}
+  .fig-caption{padding:8px 14px;font-size:.78rem;color:var(--text-3);border-top:1px solid var(--border)}
+  .nb-ref{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:.85rem;flex-wrap:wrap}
+  .nb-label{font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3);background:var(--bg-alt);border:1px solid var(--border);padding:3px 8px;border-radius:4px}
+  .nb-refs{margin-bottom:40px}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.85rem}
+  th,td{padding:8px 12px;border:1px solid var(--border);text-align:left;color:var(--text-2)}
+  th{background:var(--bg-alt);color:var(--text);font-weight:600}
+  td.num{font-family:'JetBrains Mono',monospace;text-align:right}
+  tr.hl td{background:rgba(108,127,234,.07);color:var(--text)}
+  @media(max-width:860px){.toc-sidebar{display:none}}
+  /* EXTRA (gen-ai) */
+  .diagram{margin:22px 0;border:1px solid var(--border);border-radius:8px;background:var(--bg-alt);overflow:hidden}
+  .diagram .scroll{padding:14px;overflow-x:auto}
+  .diagram svg{display:block;width:100%;height:auto;min-width:560px}
+  .cites{font-size:.78em;color:var(--text-3);white-space:nowrap}
+  a.cite{color:var(--text-2)}
+  ol.refs{font-size:13px;line-height:1.55;padding-left:2em}
+  ol.refs li{margin-bottom:9px;overflow-wrap:anywhere;scroll-margin-top:70px}
+  ol.refs li:target{background:var(--accent-dim);border-radius:4px}
+  h2,h3{scroll-margin-top:70px}
+  .tabla{overflow-x:auto}
+  .archivo{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-2);margin:18px 0 -10px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <a href="../index.html">Inicio</a>
+    <span class="nav-sep">/</span>
+    <span class="nav-current">Agentes, Tools y Claude Code</span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <aside class="toc-sidebar">
+    <h2>Contenido</h2>
+    <ol>
+<li><a href="#agente">De LLM a agente</a>
+</li>
+<li><a href="#tools">Diseñar buenas tools</a>
+<ol>
+<li><a href="#head">El problema del <code>head()</code></a></li>
+<li><a href="#seguridad">Demasiado poder</a></li>
+<li><a href="#visualizar">Una tool con opciones acotadas</a></li>
+<li><a href="#ciclo">Tool calling paso a paso</a></li>
+<li><a href="#ax">Agent Experience (AX)</a></li>
+</ol>
+</li>
+<li><a href="#estado">El estado de un agente</a>
+<ol>
+<li><a href="#a2a">A2A y MCP</a></li>
+</ol>
+</li>
+<li><a href="#claude-code">Trabajar con agentes de código</a>
+<ol>
+<li><a href="#modelos">Modelos</a></li>
+<li><a href="#limites">Límites de uso</a></li>
+<li><a href="#modos">Modos de permisos</a></li>
+<li><a href="#multiagente">Orquestador y subagentes</a></li>
+<li><a href="#chrome">Darle un navegador</a></li>
+</ol>
+</li>
+<li><a href="#feedback">Feedback loops</a>
+</li>
+<li><a href="#ejercicios">Ejercicios</a>
+</li>
+<li><a href="#fuentes">Fuentes</a>
+</li>
+    </ol>
+  </aside>
+
+  <main class="content">
+    <div class="page-head">
+      <div class="page-mod">G3 — agentes</div>
+      <h1>Agentes, Tools y Claude Code</h1>
+      <p class="lead">Qué convierte a un LLM en un agente, cómo diseñar herramientas que pueda usar bien y cómo trabajar con agentes de código: modos, subagentes y feedback loops.</p>
+    </div>
+
+    <div class="nb-refs">
+<div class="nb-ref"><span class="nb-label">Código</span><a href="https://github.com/jmlopezfabian/TukeyNotas/tree/main/notebooks/gen_ai" target="_blank">notebooks/gen_ai/</a></div>
+<div class="nb-ref"><span class="nb-label">Módulo previo</span><a href="genai-contexto.html">G2 — Batching, Async y Contexto</a></div>
+    </div>
+
+<h2 id="agente">De LLM a agente</h2>
+<p>Un LLM responde con lo que aprendió y lo que le pasas. Un <strong>agente</strong> es un sistema en el que el LLM dirige su propio proceso y decide qué <strong>herramientas (tools)</strong> usar <span class="cites">[<a class="cite" href="#ref-1">1</a>]</span>.</p>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 235" role="img" aria-label="El ciclo del agente: pide una tool, recibe el resultado y decide si responde o pide otra."><defs><marker id="m-agente" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="10" y="14" width="190" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="105.0" y="38.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Usuario</text><text x="105.0" y="55.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">ventas por mes de 2023</text><rect x="275" y="14" width="190" height="54" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="370.0" y="38.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Agente (LLM)</text><text x="370.0" y="55.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">decide qué tool pedir</text><rect x="540" y="14" width="190" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="635.0" y="46.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Respuesta final</text><rect x="275" y="160" width="190" height="60" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="370.0" y="187.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">query_dataset(sent_sql)</text><text x="370.0" y="204.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">la ejecuta nuestro código</text><path d="M200 41H273" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-agente)"/><path d="M465 41H538" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-agente)"/><path d="M330 68V158" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-agente)"/><path d="M410 160V70" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-agente)"/><text x="320" y="118" text-anchor="end" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">1. pide la llamada</text><text x="420" y="118" text-anchor="start" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">2. recibe el resultado</text></svg></div><div class="fig-caption">El ciclo del agente: pide una tool, recibe el resultado y decide si responde o pide otra.</div></div>
+<div class="def"><div class="def-label">Quién ejecuta la tool</div><p>El modelo <strong>no ejecuta</strong> tu función: pide la llamada con un nombre y argumentos, y tu código la ejecuta y le regresa el resultado <span class="cites">[<a class="cite" href="#ref-2">2</a>]</span>. La excepción son las herramientas que corren en los servidores del proveedor, como algunas búsquedas web <span class="cites">[<a class="cite" href="#ref-3">3</a>]</span>.</p></div>
+<p>Otro ejemplo de clase: un agente que analiza opiniones y tiene la tool <code>contactar_usuario</code>. Clasificar es inofensivo; escribirle a un cliente no. Para acciones así, pide confirmación humana.</p>
+
+<h2 id="tools">Diseñar buenas tools</h2>
+<h3 id="head">El problema del <code>head()</code></h3>
+<p>Pides "las ventas por mes de 2023". La tool obtiene los 12 meses, pero regresa <code>df.head()</code>, que por defecto son <strong>5 filas</strong>. El agente ve de enero a mayo, cree que es todo y contesta: <em>"solo tienes ventas de enero a mayo"</em>. No mintió: <strong>la tool le ocultó que faltaban datos</strong>.</p>
+<p>Regresar todo tampoco sirve, porque llena el contexto. La salida es truncar a un tope razonable, como <code>df.head(15)</code>, <strong>y avisar</strong> cuántas filas hay. Anthropic recomienda paginación, filtros o truncado con valores razonables, junto con instrucciones que orienten al agente <span class="cites">[<a class="cite" href="#ref-4">4</a>]</span>.</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/12_tool_sql.py" target="_blank">12_tool_sql.py</a></p>
+<pre><code class="language-python">import sqlite3
+import pandas as pd
+
+MAX_FILAS = 15
+
+# Base de juguete: una venta por día de 2023
+con = sqlite3.connect(":memory:")
+fechas = pd.date_range("2023-01-01", "2023-12-31", freq="D").strftime("%Y-%m-%d")
+ventas = pd.DataFrame({"fecha": fechas, "monto": range(len(fechas))})
+ventas.to_sql("ventas", con, index=False)
+con.execute("PRAGMA query_only = ON")            # solo lectura a partir de aquí
+
+
+def query_dataset(sent_sql: str) -&gt; str:
+    """Ejecuta un SELECT (SQLite) sobre ventas(fecha TEXT, monto INTEGER).
+
+    Regresa como máximo 15 filas. Si hay más, lo avisa: agrupa o filtra en el SQL.
+    """
+    try:
+        df = pd.read_sql_query(sent_sql, con)
+    except Exception as error:
+        return f"ERROR: {error}"                 # el agente puede leerlo y corregir
+    texto = df.head(MAX_FILAS).to_string(index=False)
+    if df.shape[0] &gt; MAX_FILAS:
+        texto += f"\n[Mostrando {MAX_FILAS} de {df.shape[0]} filas. Agrupa o filtra]"
+    return texto
+
+
+if __name__ == "__main__":
+    print(query_dataset("SELECT * FROM ventas"))
+    print(query_dataset(
+        "SELECT substr(fecha, 1, 7) AS mes, SUM(monto) AS total "
+        "FROM ventas GROUP BY mes"
+    ))
+    print(query_dataset("DELETE FROM ventas"))</code></pre>
+<p>Tres decisiones de diseño: avisa cuántas filas hay, regresa los errores como texto para que el agente corrija y abre la base en <strong>solo lectura</strong>.</p>
+
+<h3 id="seguridad">Demasiado poder</h3>
+<p>Dejar que el modelo escriba SQL o código es flexible y riesgoso. Un <strong>prompt injection</strong> es una entrada que altera el comportamiento del modelo, y puede venir escondida en una página o documento <span class="cites">[<a class="cite" href="#ref-5">5</a>]</span>. OWASP recomienda pocas tools, evitar las de uso abierto y dar permisos mínimos <span class="cites">[<a class="cite" href="#ref-6">6</a>]</span>. Escribir "no borres nada" en el prompt <strong>no</strong> es un control de seguridad; la conexión de solo lectura sí.</p>
+
+<h3 id="visualizar">Una tool con opciones acotadas</h3>
+<p><code>visualize_dataset</code> no necesita aceptar código libre. Puede recibir parámetros cerrados:</p>
+<pre><code class="language-python">from typing import Literal
+
+def visualize_dataset(
+    sent_sql: str,
+    visualization_type: Literal["bar", "line", "heatmap"],
+    facet_by: str | None = None,     # una gráfica por categoría
+    fill_by: str | None = None,      # color por categoría
+) -&gt; str:
+    """Grafica el resultado de un SELECT y regresa la ruta de la imagen."""
+    ...</code></pre>
+
+<h3 id="ciclo">Tool calling paso a paso</h3>
+<details class="dive"><summary><span class="tag">Profundización</span>El ciclo completo con Gemini, hecho a mano</summary><div class="dbody">
+<p>El SDK de Python puede automatizar este ciclo. Aquí lo desactivamos para ver cada paso.</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/13_tool_calling.py" target="_blank">13_tool_calling.py</a></p>
+<pre><code class="language-python">import importlib
+import os
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+query_dataset = importlib.import_module("12_tool_sql").query_dataset
+FUNCIONES = {"query_dataset": query_dataset}     # lista blanca
+
+load_dotenv()
+client = genai.Client(api_key=os.getenv("API_KEY_GOOGLE"))
+MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash-lite")
+config = types.GenerateContentConfig(
+    system_instruction="Eres analista de ventas. Usa las herramientas.",
+    tools=[query_dataset],                       # el SDK lee nombre, tipos y docstring
+    automatic_function_calling=types.AutomaticFunctionCallingConfig(
+        disable=True                             # queremos ver el ciclo a mano
+    ),
+)
+
+pregunta = types.Part(text="Dame las ventas por mes de 2023")
+historial = [types.Content(role="user", parts=[pregunta])]
+
+for _ in range(5):                               # tope de vueltas: evita ciclos infinitos
+    respuesta = client.models.generate_content(
+        model=MODEL, contents=historial, config=config
+    )
+    if not respuesta.function_calls:             # ya no pide tools: terminó
+        print(respuesta.text)
+        break
+    historial.append(respuesta.candidates[0].content)      # lo que pidió el modelo
+    partes = []
+    for llamada in respuesta.function_calls:
+        print("El modelo pide:", llamada.name, llamada.args)
+        resultado = FUNCIONES[llamada.name](**llamada.args)  # NUESTRO código
+        partes.append(types.Part.from_function_response(
+            name=llamada.name, response={"result": resultado}
+        ))
+    historial.append(types.Content(role="user", parts=partes))  # el resultado
+else:
+    print("Se alcanzó el tope de vueltas sin respuesta final")</code></pre>
+<ul>
+<li><code>FUNCIONES</code> es una lista blanca: solo se ejecuta lo que está ahí.</li>
+<li>Al historial se agregan <strong>la petición y el resultado</strong>.</li>
+<li>El tope de vueltas evita que el agente se quede en un ciclo.</li>
+</ul></div></details>
+
+<h3 id="ax">Agent Experience (AX)</h3>
+<p>Así como UX piensa en la persona que usa un producto, <strong>AX</strong> piensa en el agente: la experiencia que tiene como usuario de un producto o plataforma. El término lo introdujo Mathias Biilmann, de Netlify, en 2025 <span class="cites">[<a class="cite" href="#ref-7">7</a>]</span>. Es vocabulario de la industria, no un estándar.</p>
+<p>En la práctica, una buena AX es que el agente reciba nombres claros, errores que pueda corregir, avisos de truncado y una forma de comprobar su trabajo.</p>
+
+<h2 id="estado">El estado de un agente</h2>
+<p>Un agente necesita guardar más que el chat. En clase lo dividimos en cuatro partes:</p>
+<div class="tabla"><table>
+<tr><th>Parte</th><th>Qué guarda</th><th>Dirección</th></tr>
+<tr><td>Content</td><td>La conversación con la persona</td><td>Persona ↔ agente</td></tr>
+<tr><td>Internal messages</td><td>Mensajes entre agentes</td><td>Agente ↔ agente</td></tr>
+<tr><td>Tool responses</td><td>Resultados de las tools</td><td>Tool → agente</td></tr>
+<tr><td>Internal monologue</td><td>Razonamiento intermedio</td><td>Agente → sí mismo</td></tr>
+</table></div>
+<p>Es un <strong>modelo mental del curso</strong>, no una clasificación estándar. Cada framework lo organiza a su manera: LangGraph define un esquema de estado <span class="cites">[<a class="cite" href="#ref-8">8</a>]</span> y Google ADK separa los eventos de la sesión de un diccionario de estado <span class="cites">[<a class="cite" href="#ref-9">9</a>]</span>.</p>
+
+<h3 id="a2a">A2A y MCP</h3>
+<p>Que dos agentes se comuniquen es una idea general. <strong>A2A</strong> (<em>Agent2Agent</em>) es un protocolo concreto para hacerlo. <strong>MCP</strong> resuelve otra parte: conectar a un agente con sus herramientas y datos. Son complementarios <span class="cites">[<a class="cite" href="#ref-10">10</a>]</span>.</p>
+
+<h2 id="claude-code">Trabajar con agentes de código</h2>
+<div class="warn"><div class="def-label">Esta sección caduca rápido</div><p>Modelos, límites y modos descritos <strong>a diciembre de 2026</strong>. Antes de confiar en un dato, revisa la fuente.</p></div>
+<h3 id="modelos">Modelos</h3>
+<div class="tabla"><table>
+<tr><th>Modelo de Anthropic</th><th>Para qué lo describe su documentación <span class="cites">[<a class="cite" href="#ref-11">11</a>]</span></th></tr>
+<tr><td>Fable 5.2</td><td>Razonamiento exigente y tareas agénticas de largo plazo</td></tr>
+<tr><td>Opus 5.5</td><td>Programación agéntica y trabajo de conocimiento. Es el punto de partida sugerido</td></tr>
+<tr><td>Sonnet 5.5</td><td>La mejor combinación de velocidad e inteligencia</td></tr>
+<tr><td>Haiku 5.5</td><td>Alto volumen y baja latencia: clasificar, extraer, enrutar</td></tr>
+</table></div>
+<p>En clase usamos Opus 5.5 como modelo por defecto y orquestador. <strong>OpenCode</strong> es una alternativa: un agente de código open source que funciona con varios proveedores <span class="cites">[<a class="cite" href="#ref-12">12</a>]</span>.</p>
+
+<h3 id="limites">Límites de uso</h3>
+<ul>
+<li><strong>De sesión:</strong> la ventana empieza con tu primer mensaje y se repone cinco horas después.</li>
+<li><strong>Semanal:</strong> se reinicia una vez por semana, en un momento fijo asignado a tu cuenta. Algunos planes tienen además un límite semanal aparte para Fable.</li>
+</ul>
+<p>Claude.ai, Claude Code y la app de escritorio cuentan contra el mismo límite, y hay excepciones según la cuenta <span class="cites">[<a class="cite" href="#ref-13">13</a>]</span>.</p>
+
+<h3 id="modos">Modos de permisos</h3>
+<div class="tabla"><table>
+<tr><th>Modo</th><th>Qué corre sin preguntarte <span class="cites">[<a class="cite" href="#ref-14">14</a>]</span></th></tr>
+<tr><td>Manual (<code>default</code>)</td><td>Lecturas en tu carpeta de trabajo y otras acciones que no requieren aprobación</td></tr>
+<tr><td><code>acceptEdits</code></td><td>Lecturas, ediciones y comandos comunes de archivos (<code>mkdir</code>, <code>mv</code>, <code>cp</code>)</td></tr>
+<tr><td><code>plan</code></td><td>Es el modo para que Claude haga un plan antes de editar: lecturas para investigar y proponer un plan. Si auto mode está disponible, también comandos que apruebe el clasificador</td></tr>
+<tr><td><code>auto</code></td><td>Todo, con revisiones de seguridad en segundo plano</td></tr>
+</table></div>
+<p>Es fácil confundir los dos que editan. "Cambios de código y algunos comandos" describe a <code>acceptEdits</code>. En <strong>auto mode</strong>, un segundo modelo, el <em>clasificador</em>, revisa las acciones en tu lugar. Reduce las interrupciones, pero la documentación aclara que <strong>no garantiza seguridad</strong> <span class="cites">[<a class="cite" href="#ref-14">14</a>]</span>.</p>
+
+<h3 id="multiagente">Orquestador y subagentes</h3>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 250" role="img" aria-label="Orquestador y subagentes: cada uno trabaja con contexto propio y devuelve un resumen."><defs><marker id="m-multi" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="270" y="12" width="200" height="54" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="370.0" y="36.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Root agent</text><text x="370.0" y="53.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">modelo más capaz</text><rect x="10" y="160" width="220" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="120.0" y="184.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Subagente 1</text><text x="120.0" y="201.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">ver el código actual</text><rect x="260" y="160" width="220" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="370.0" y="184.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Subagente 2</text><text x="370.0" y="201.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">investigar estado del arte</text><rect x="510" y="160" width="220" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="620.0" y="184.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Subagente 3</text><text x="620.0" y="201.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">montar el ambiente inicial</text><path d="M300 66C300 115 120 110 120 158" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-multi)"/><path d="M360 66V158" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-multi)"/><path d="M440 66C440 115 620 110 620 158" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-multi)"/><path d="M170 160C170 130 320 125 320 68" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-multi)"/><path d="M385 160V68" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-multi)"/><path d="M570 160C570 130 420 125 420 68" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-multi)"/><text x="370" y="240" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">Subagentes: modelo más rápido y económico</text></svg></div><div class="fig-caption">Orquestador y subagentes: cada uno trabaja con contexto propio y devuelve un resumen.</div></div>
+<p>Un agente raíz reparte tareas independientes y junta los resultados. Cada subagente trabaja con contexto limpio y devuelve un resumen <span class="cites">[<a class="cite" href="#ref-15">15</a>]</span>.</p>
+<ul>
+<li><strong>A favor:</strong> en una evaluación interna de investigación de Anthropic, un líder Opus 4 con subagentes Sonnet 4 superó en 90.2 % a un solo Opus 4 <span class="cites">[<a class="cite" href="#ref-16">16</a>]</span>. Es un resultado de un proveedor, en una tarea específica.</li>
+<li><strong>En contra:</strong> sus sistemas multiagente usaron cerca de 15 veces más tokens que un chat <span class="cites">[<a class="cite" href="#ref-16">16</a>]</span>.</li>
+<li><strong>Cuándo no:</strong> si todos necesitan el mismo contexto o las tareas dependen unas de otras. Muchas tareas de programación son menos paralelizables que una investigación <span class="cites">[<a class="cite" href="#ref-16">16</a>]</span>.</li>
+</ul>
+<p>La misma estructura sirve dentro de un producto: un <code>root_agent</code> que delega en <code>data_analysis</code>, <code>data_query</code> y <code>app_control</code>.</p>
+
+<h3 id="chrome">Darle un navegador</h3>
+<p>"Chrome MCP" puede referirse a dos cosas distintas:</p>
+<ul>
+<li><strong>Chrome DevTools MCP:</strong> permite que un agente de código controle e inspeccione un Chrome en vivo: consola, red, rendimiento y capturas <span class="cites">[<a class="cite" href="#ref-17">17</a>]</span>.</li>
+<li><strong>Claude in Chrome:</strong> una extensión que se conecta con Claude Code y usa tu navegador con tus sesiones iniciadas <span class="cites">[<a class="cite" href="#ref-18">18</a>]</span>. Por eso mismo, cuida a qué sitios le das acceso.</li>
+</ul>
+
+<h2 id="feedback">Feedback loops</h2>
+<p>Sin una forma de comprobar su trabajo, el agente se detiene cuando "parece terminado". La recomendación oficial es darle <strong>algo que pueda ejecutar y que diga si pasó o falló</strong>: pruebas, un build, un script o una captura <span class="cites">[<a class="cite" href="#ref-19">19</a>]</span>.</p>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 150" role="img" aria-label="Feedback loop: el agente ejecuta la demo, ve el resultado y corrige hasta que todo pasa."><defs><marker id="m-loop" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="10" y="40" width="180" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="100.0" y="64.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Instrucción</text><text x="100.0" y="81.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">arregla los bordes</text><rect x="270" y="40" width="180" height="54" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="360.0" y="64.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Agente</text><text x="360.0" y="81.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">edita el código</text><rect x="540" y="40" width="190" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="635.0" y="64.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Página demo</text><text x="635.0" y="81.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">todos los casos</text><path d="M190 67H268" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-loop)"/><path d="M450 57H538" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-loop)"/><path d="M540 79H452" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-loop)"/><text x="495" y="48" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">ejecuta</text><text x="495" y="98" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">observa</text><text x="635" y="120" text-anchor="middle" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">¿todo se ve bien? → termina</text></svg></div><div class="fig-caption">Feedback loop: el agente ejecuta la demo, ve el resultado y corrige hasta que todo pasa.</div></div>
+<p>El ejemplo de clase: para arreglar las gráficas de <code>visualize_dataset</code>, primero conviene crear una <strong>página demo con todos los tipos de visualización</strong>, incluidas las problemáticas. Después, la instrucción cambia:</p>
+<div class="tabla"><table>
+<tr><th>Sin feedback loop</th><th>Con feedback loop</th></tr>
+<tr><td>"Arregla los bordes"</td><td>"Arregla los bordes y verifica tu trabajo ejecutando la página de demo. Ve que todos los casos se vean bien"</td></tr>
+</table></div>
+<p>Pide también <strong>evidencia</strong>: el comando que corrió con su salida, o la captura <span class="cites">[<a class="cite" href="#ref-19">19</a>]</span>. Esto es AX aplicado: preparaste el entorno para que el agente pueda acertar.</p>
+
+<h2 id="ejercicios">Ejercicios</h2>
+<details class="ex"><summary><span class="tag">Ejercicio 1</span>Tu tool regresa <code>df.head(15)</code> sin aviso y el SQL da 12 filas. ¿Hay problema? ¿Y si da 365?</summary><div class="dbody"><p>Con 12 filas no: se ven todas. Con 365, el agente ve 15 y no sabe que faltan 350. El aviso debe aparecer solo cuando se recorta.</p></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 2</span>¿Usarías tres subagentes para: (a) investigar tres librerías, (b) renombrar una función en un archivo?</summary><div class="dbody"><p>(a) Sí: son tareas independientes. (b) No: es una tarea pequeña y secuencial; solo gastarías más tokens.</p></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 3</span>Convierte "mejora el formulario de registro" en una instrucción con feedback loop.</summary><div class="dbody"><p>Por ejemplo: "Valida el correo en el formulario. Crea pruebas para un correo válido, uno sin @ y uno vacío. Ejecútalas, corrige hasta que pasen y muéstrame la salida".</p></div></details>
+
+<h2 id="fuentes">Fuentes</h2>
+<ol class="refs">
+<li id="ref-1">Anthropic (2024). Building effective agents. <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank">https://www.anthropic.com/engineering/building-effective-agents</a>. Consultado el 2026-12-02.</li>
+<li id="ref-2">Google. Function calling. <a href="https://aistudio.google.com/docs/function-calling" target="_blank">https://aistudio.google.com/docs/function-calling</a>. Consultado el 2026-12-02.</li>
+<li id="ref-3">Anthropic. Tool use overview. <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview" target="_blank">https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview</a>. Consultado el 2026-12-02.</li>
+<li id="ref-4">Anthropic (2025). Writing effective tools for agents. <a href="https://www.anthropic.com/engineering/writing-tools-for-agents" target="_blank">https://www.anthropic.com/engineering/writing-tools-for-agents</a>. Consultado el 2026-12-02.</li>
+<li id="ref-5">OWASP. LLM01:2025 Prompt Injection. <a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/" target="_blank">https://genai.owasp.org/llmrisk/llm01-prompt-injection/</a>. Consultado el 2026-11-17.</li>
+<li id="ref-6">OWASP. LLM06:2025 Excessive Agency. <a href="https://genai.owasp.org/llmrisk/llm062025-excessive-agency/" target="_blank">https://genai.owasp.org/llmrisk/llm062025-excessive-agency/</a>. Consultado el 2026-11-17.</li>
+<li id="ref-7">Netlify. Agent Experience. <a href="https://www.netlify.com/agent-experience/" target="_blank">https://www.netlify.com/agent-experience/</a>. Consultado el 2026-12-02.</li>
+<li id="ref-8">LangGraph. Graph API (estado). <a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank">https://docs.langchain.com/oss/python/langgraph/graph-api</a>. Consultado el 2026-12-02.</li>
+<li id="ref-9">Google ADK. Session state. <a href="https://adk.dev/sessions/state/" target="_blank">https://adk.dev/sessions/state/</a>. Consultado el 2026-12-02.</li>
+<li id="ref-10">A2A Protocol. A2A and MCP. <a href="https://a2a-protocol.org/latest/topics/a2a-and-mcp/" target="_blank">https://a2a-protocol.org/latest/topics/a2a-and-mcp/</a>. Consultado el 2026-12-02.</li>
+<li id="ref-11">Anthropic. Models overview. <a href="https://platform.claude.com/docs/en/models/overview" target="_blank">https://platform.claude.com/docs/en/models/overview</a>. Consultado el 2026-12-02.</li>
+<li id="ref-12">OpenCode. Documentación. <a href="https://opencode.ai/docs/" target="_blank">https://opencode.ai/docs/</a>. Consultado el 2026-12-02.</li>
+<li id="ref-13">Claude Support. How do usage and length limits work?. <a href="https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work" target="_blank">https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work</a>. Consultado el 2026-12-02.</li>
+<li id="ref-14">Claude Code. Permission modes. <a href="https://code.claude.com/docs/en/permission-modes" target="_blank">https://code.claude.com/docs/en/permission-modes</a>. Consultado el 2026-12-02.</li>
+<li id="ref-15">Anthropic (2025). Effective context engineering for AI agents. <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank">https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents</a>. Consultado el 2026-12-02.</li>
+<li id="ref-16">Anthropic (2025). How we built our multi-agent research system. <a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank">https://www.anthropic.com/engineering/multi-agent-research-system</a>. Consultado el 2026-12-02.</li>
+<li id="ref-17">Chrome DevTools MCP. <a href="https://github.com/ChromeDevTools/chrome-devtools-mcp" target="_blank">https://github.com/ChromeDevTools/chrome-devtools-mcp</a>. Consultado el 2026-12-02.</li>
+<li id="ref-18">Claude Code. Chrome. <a href="https://code.claude.com/docs/en/chrome" target="_blank">https://code.claude.com/docs/en/chrome</a>. Consultado el 2026-12-02.</li>
+<li id="ref-19">Claude Code. Best practices. <a href="https://code.claude.com/docs/en/best-practices" target="_blank">https://code.claude.com/docs/en/best-practices</a>. Consultado el 2026-12-02.</li>
+</ol>
+
+  </main>
+</div>
+
+<script>
+  hljs.highlightAll();
+  const heads = document.querySelectorAll('h2[id],h3[id]');
+  const links = document.querySelectorAll('.toc-sidebar a');
+  const obs = new IntersectionObserver(e => {
+    e.forEach(en => {
+      if (en.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector(`.toc-sidebar a[href="#${en.target.id}"]`);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, {rootMargin:'-15% 0px -70% 0px'});
+  heads.forEach(h => obs.observe(h));
+</script>
+</body>
+</html>
