@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batching, Async y Contexto — Clases DS Tukey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  :root{--bg:#0f0f11;--bg-alt:#17171b;--border:#2a2a30;--accent:#6c7fea;--accent-dim:rgba(108,127,234,.1);--text:#e2e2e8;--text-2:#8a8a9a;--text-3:#525260}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:15px}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  nav{border-bottom:1px solid var(--border);padding:0 2.5rem;height:52px;display:flex;align-items:center;position:sticky;top:0;background:var(--bg);z-index:100}
+  .nav-left{display:flex;align-items:center;gap:10px;font-size:13px}
+  .nav-left a{color:var(--text-2)}.nav-left a:hover{color:var(--text);text-decoration:none}
+  .nav-sep{color:var(--text-3)}.nav-current{color:var(--text);font-weight:500}
+  /* LAYOUT */
+  .wrap{display:flex;justify-content:center;gap:2rem;max-width:1020px;margin:0 auto;padding:48px 2.5rem 80px}
+  /* SIDEBAR */
+  .toc-sidebar{flex:0 0 210px;position:sticky;top:72px;align-self:flex-start;max-height:calc(100vh - 90px);overflow-y:auto;padding-top:2rem;font-family:'Inter',sans-serif;font-size:.78rem;line-height:1.5}
+  .toc-sidebar h2{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin:0 0 .75rem}
+  .toc-sidebar ol{margin:0;padding:0 0 0 1rem;list-style:decimal}
+  .toc-sidebar ol ol{margin-top:.2rem;font-size:.95em}
+  .toc-sidebar li{margin:.3rem 0}
+  .toc-sidebar a{color:var(--text-2);text-decoration:none;transition:color .15s}
+  .toc-sidebar a:hover,.toc-sidebar a.active{color:var(--accent)}
+  /* CONTENT */
+  .content{flex:1;min-width:0}
+  .page-head{padding-bottom:28px;border-bottom:1px solid var(--border);margin-bottom:40px}
+  .page-mod{font-size:11px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;font-family:'JetBrains Mono',monospace}
+  h1{font-size:1.85rem;font-weight:700;letter-spacing:-.4px;line-height:1.2;color:var(--text)}
+  .lead{margin-top:12px;color:var(--text-2);font-size:.95rem;line-height:1.75}
+  h2{font-size:1.15rem;font-weight:700;letter-spacing:-.2px;color:var(--text);margin:44px 0 14px}
+  h3{font-size:.95rem;font-weight:600;color:var(--text);margin:26px 0 10px}
+  p{color:var(--text-2);margin-bottom:14px}
+  ul,ol{padding-left:1.4em;margin-bottom:14px;color:var(--text-2)}li{margin-bottom:5px}
+  strong{color:var(--text);font-weight:600}
+  code{font-family:'JetBrains Mono',monospace;font-size:.82em;background:var(--bg-alt);padding:2px 5px;border-radius:4px;border:1px solid var(--border);color:#c9d1d9}
+  pre{margin:18px 0;border-radius:8px;border:1px solid var(--border);overflow-x:auto}
+  pre code{background:none;border:none;padding:0;font-size:.83rem;line-height:1.65}
+  .def{border-left:2px solid var(--accent);background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .def .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .def p{margin:0;font-size:.9rem}
+  .def p + p{margin-top:10px}
+  .warn{border-left:2px solid #ea6c6c;background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .warn .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#ea6c6c;margin-bottom:6px}
+  .warn p{margin:0;font-size:.9rem}
+  .warn p + p{margin-top:10px}
+  .formula{background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:18px 22px;margin:18px 0;text-align:center;overflow-x:auto;color:var(--text)}
+  .formula-steps .formula{margin:10px 0}
+  details{border:1px solid var(--border);border-radius:8px;margin:18px 0;overflow:hidden}
+  details.ex{border-left:2px solid var(--accent)}details.dive{border-left:2px solid var(--text-3)}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;font-size:.875rem;color:var(--text-2);display:flex;align-items:center;gap:8px;list-style:none;background:var(--bg-alt);user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";color:var(--accent);transition:transform .2s;font-size:.75rem}
+  details[open] summary::before{transform:rotate(90deg)}
+  details[open] summary{color:var(--text)}
+  .dbody{padding:16px 18px;border-top:1px solid var(--border)}
+  .dbody>*:last-child{margin-bottom:0}
+  .tag{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--text-3);margin-right:4px}
+  .fig{margin:22px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg-alt)}
+  .fig img{display:block;width:100%;height:auto}
+  .fig-caption{padding:8px 14px;font-size:.78rem;color:var(--text-3);border-top:1px solid var(--border)}
+  .nb-ref{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:.85rem;flex-wrap:wrap}
+  .nb-label{font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3);background:var(--bg-alt);border:1px solid var(--border);padding:3px 8px;border-radius:4px}
+  .nb-refs{margin-bottom:40px}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.85rem}
+  th,td{padding:8px 12px;border:1px solid var(--border);text-align:left;color:var(--text-2)}
+  th{background:var(--bg-alt);color:var(--text);font-weight:600}
+  td.num{font-family:'JetBrains Mono',monospace;text-align:right}
+  tr.hl td{background:rgba(108,127,234,.07);color:var(--text)}
+  @media(max-width:860px){.toc-sidebar{display:none}}
+  /* EXTRA (gen-ai) */
+  .diagram{margin:22px 0;border:1px solid var(--border);border-radius:8px;background:var(--bg-alt);overflow:hidden}
+  .diagram .scroll{padding:14px;overflow-x:auto}
+  .diagram svg{display:block;width:100%;height:auto;min-width:560px}
+  .cites{font-size:.78em;color:var(--text-3);white-space:nowrap}
+  a.cite{color:var(--text-2)}
+  ol.refs{font-size:13px;line-height:1.55;padding-left:2em}
+  ol.refs li{margin-bottom:9px;overflow-wrap:anywhere;scroll-margin-top:70px}
+  ol.refs li:target{background:var(--accent-dim);border-radius:4px}
+  h2,h3{scroll-margin-top:70px}
+  .tabla{overflow-x:auto}
+  .archivo{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-2);margin:18px 0 -10px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <a href="../index.html">Inicio</a>
+    <span class="nav-sep">/</span>
+    <span class="nav-current">Batching, Async y Contexto</span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <aside class="toc-sidebar">
+    <h2>Contenido</h2>
+    <ol>
+<li><a href="#escala">De una opinión a mil</a>
+<ol>
+<li><a href="#batching">Batch prompting</a></li>
+<li><a href="#lost">Lost in the middle</a></li>
+<li><a href="#async">Síncrono vs. asíncrono</a></li>
+<li><a href="#cache">Prompt caching</a></li>
+</ol>
+</li>
+<li><a href="#conversacion">De una pregunta a una conversación</a>
+<ol>
+<li><a href="#memoria">El modelo no tiene memoria</a></li>
+<li><a href="#roles">Roles</a></li>
+<li><a href="#system">System prompt</a></li>
+<li><a href="#chat">El chat de opiniones</a></li>
+</ol>
+</li>
+<li><a href="#contexto">La ventana de contexto</a>
+<ol>
+<li><a href="#rot">Más contexto no es más inteligencia</a></li>
+<li><a href="#historial">Qué hacer con un historial largo</a></li>
+<li><a href="#rag">RAG</a></li>
+</ol>
+</li>
+<li><a href="#ejercicios">Ejercicios</a>
+</li>
+<li><a href="#fuentes">Fuentes</a>
+</li>
+    </ol>
+  </aside>
+
+  <main class="content">
+    <div class="page-head">
+      <div class="page-mod">G2 — escala y contexto</div>
+      <h1>Batching, Async y Contexto</h1>
+      <p class="lead">Qué cambia cuando pasas de una opinión a mil, y de una pregunta a una conversación: batching, programación asíncrona, caché, memoria, ventana de contexto y RAG.</p>
+    </div>
+
+    <div class="nb-refs">
+<div class="nb-ref"><span class="nb-label">Código</span><a href="https://github.com/jmlopezfabian/TukeyNotas/tree/main/notebooks/gen_ai" target="_blank">notebooks/gen_ai/</a></div>
+<div class="nb-ref"><span class="nb-label">Módulo previo</span><a href="genai-fundamentos.html">G1 — LLMs, Entorno y Prompts</a></div>
+<div class="nb-ref"><span class="nb-label">Módulo siguiente</span><a href="genai-agentes.html">G3 — Agentes, Tools y Claude Code</a></div>
+    </div>
+
+<h2 id="escala">De una opinión a mil</h2>
+<p>El problema de clase: <strong>1000 opiniones</strong> de máximo 500 caracteres, y un proveedor que tolera <strong>500 peticiones por segundo</strong>. Hay dos palancas: mandar menos peticiones (batching) o esperar mejor (async).</p>
+
+<h3 id="batching">Batch prompting</h3>
+<p>Consiste en meter <strong>varias peticiones en el mismo prompt</strong>. Las instrucciones se mandan una sola vez, así que se ahorran tokens.</p>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 215" role="img" aria-label="Tres llamadas con las instrucciones repetidas, contra una sola llamada con el lote."><defs><marker id="m-batching" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="10" y="30" width="110" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="65.0" y="52.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Opinión 1</text><rect x="10" y="90" width="110" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="65.0" y="112.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Opinión 2</text><rect x="10" y="150" width="110" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="65.0" y="172.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Opinión 3</text><rect x="190" y="30" width="130" height="34" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="255.0" y="52.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><rect x="190" y="90" width="130" height="34" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="255.0" y="112.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><rect x="190" y="150" width="130" height="34" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="255.0" y="172.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><rect x="420" y="30" width="110" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="475.0" y="52.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Opinión 1</text><rect x="420" y="90" width="110" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="475.0" y="112.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Opinión 2</text><rect x="420" y="150" width="110" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="475.0" y="172.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Opinión 3</text><rect x="600" y="80" width="130" height="54" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="665.0" y="104.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><text x="665.0" y="121.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">instrucciones 1 vez</text><path d="M120 47H188" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-batching)"/><path d="M120 107H188" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-batching)"/><path d="M120 167H188" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-batching)"/><path d="M530 47C565 47 565 98 598 98" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-batching)"/><path d="M530 107H598" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-batching)"/><path d="M530 167C565 167 565 116 598 116" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-batching)"/><text x="10" y="16" text-anchor="start" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">Una por una: 3 llamadas</text><text x="420" y="16" text-anchor="start" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">Batch prompting: 1 llamada</text><text x="10" y="206" text-anchor="start" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">Más tokens, resultados independientes</text><text x="420" y="206" text-anchor="start" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">Menos tokens, hay que emparejar por id</text></svg></div><div class="fig-caption">Tres llamadas con las instrucciones repetidas, contra una sola llamada con el lote.</div></div>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/06_batching.py" target="_blank">06_batching.py</a></p>
+<pre><code class="language-python">import os
+from typing import Literal
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+from pydantic import BaseModel
+
+
+class Analisis(BaseModel):
+    id: int                                      # para emparejar con la opinión
+    razonamiento: str
+    sentimiento: Literal["POSITIVA", "NEGATIVA", "NEUTRA"]
+    requiere_asistencia: bool
+
+
+opiniones = [
+    "Buenos materiales por el precio, me gustaría que tuviera más potencia.",
+    "Pensé que no tenía potencia pero sí la tiene, vale lo que cuesta.",
+    "No está chida, tiene muy poca potencia. Y mi producto llegó roto",
+]
+
+# Cada opinión va numerada y delimitada dentro de UN solo prompt
+lote = "\n".join(
+    f'&lt;opinion id="{i}"&gt;{texto}&lt;/opinion&gt;' for i, texto in enumerate(opiniones)
+)
+
+load_dotenv()
+client = genai.Client(api_key=os.getenv("API_KEY_GOOGLE"))
+respuesta = client.models.generate_content(
+    model=os.getenv("GOOGLE_MODEL", "gemini-3.5-flash-lite"),
+    contents=lote,
+    config=types.GenerateContentConfig(
+        system_instruction="Analiza CADA opinión por separado y conserva su id.",
+        response_mime_type="application/json",
+        response_schema=list[Analisis],
+    ),
+)
+
+analisis = {a.id: a for a in respuesta.parsed}
+assert set(analisis) == set(range(len(opiniones))), "Faltan o sobran opiniones"
+for i, texto in enumerate(opiniones):
+    print(analisis[i].sentimiento, "|", texto)</code></pre>
+<p>El <code>id</code> no es adorno: permite comprobar que no falte ni sobre ninguna opinión.</p>
+<div class="def"><div class="def-label">Tres cosas distintas que se llaman "batch"</div>
+<p><strong>Batch prompting:</strong> una petición con varios casos adentro. Es lo que hicimos.</p>
+<p><strong>Batch API:</strong> muchas peticiones separadas que el proveedor procesa después, de forma asíncrona y con descuento <span class="cites">[<a class="cite" href="#ref-1">1</a>]</span>.</p>
+<p><strong>Batching de inferencia:</strong> el proveedor agrupa peticiones en sus GPU. Tú no lo ves.</p></div>
+<p><strong>¿Baja la calidad?</strong> Depende, y la evidencia es mixta. Un estudio reporta hasta 5 veces menos tokens y tiempo con seis muestras por lote, y advierte que influyen el tamaño del lote y la dificultad de la tarea <span class="cites">[<a class="cite" href="#ref-2">2</a>]</span>. Otro encuentra peor desempeño con lotes en contextos largos, y que importan la posición y el orden <span class="cites">[<a class="cite" href="#ref-3">3</a>]</span>. Compara contra una por una con tus propios datos.</p>
+
+<h3 id="lost">Lost in the middle</h3>
+<p>En contextos largos, los modelos estudiados en 2023 acertaban más cuando la información relevante estaba <strong>al principio o al final</strong>, y menos cuando estaba en medio <span class="cites">[<a class="cite" href="#ref-4">4</a>]</span>. Dos matices:</p>
+<ul>
+<li>Es un fenómeno de contextos <strong>largos</strong>. Con tres opiniones cortas no es el riesgo principal.</li>
+<li>No aparece siempre: una evaluación de 2025 con 18 modelos no vio diferencias notables por posición en su prueba de "aguja en el pajar" <span class="cites">[<a class="cite" href="#ref-5">5</a>]</span>.</li>
+</ul>
+
+<h3 id="async">Síncrono vs. asíncrono</h3>
+<p>Cuando llamas a una API, tu programa pasa casi todo el tiempo <strong>esperando</strong>. El código síncrono espera sin hacer nada; el asíncrono lanza otras peticiones mientras tanto.</p>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 215" role="img" aria-label="En síncrono se espera a que termine cada petición; en asíncrono se aprovecha esa espera."><defs><marker id="m-async" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="120" y="28" width="140" height="26" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="190.0" y="46.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">petición 1</text><rect x="270" y="28" width="140" height="26" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="340.0" y="46.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">petición 2</text><rect x="420" y="28" width="140" height="26" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="490.0" y="46.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">petición 3</text><rect x="570" y="28" width="140" height="26" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="640.0" y="46.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">petición 4</text><rect x="120" y="78" width="140" height="26" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="190.0" y="96.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">petición 1</text><rect x="132" y="108" width="140" height="26" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="202.0" y="126.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">petición 2</text><rect x="144" y="138" width="140" height="26" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="214.0" y="156.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">petición 3</text><rect x="156" y="168" width="140" height="26" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="226.0" y="186.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">petición 4</text><path d="M120 205H722" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-async)"/><text x="10" y="46" text-anchor="start" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">Síncrono</text><text x="10" y="96" text-anchor="start" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">Asíncrono</text><text x="722" y="198" text-anchor="end" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">tiempo</text></svg></div><div class="fig-caption">En síncrono se espera a que termine cada petición; en asíncrono se aprovecha esa espera.</div></div>
+<p>Si cada petición tarda 500 ms, para 1000 peticiones:</p>
+<div class="tabla"><table>
+<tr><th>Estrategia</th><th>Cuenta</th><th>Tiempo aproximado</th></tr>
+<tr><td>Síncrono</td><td>1000 × 0.5 s</td><td><strong>500 s</strong> (unos 8 min)</td></tr>
+<tr><td>Async, 20 en paralelo</td><td>1000 × 0.5 / 20</td><td><strong>25 s</strong></td></tr>
+<tr><td>Async, al tope de 500 por segundo</td><td>2 s para lanzarlas a ritmo constante + 0.5 s de la última</td><td><strong>2.5 s</strong></td></tr>
+</table></div>
+<p>Es una cuenta ideal, sin errores ni variaciones. Para llegar al tope necesitarías unas 250 peticiones en vuelo (500 por segundo × 0.5 s). Y aunque la latencia sea de medio segundo, el límite del proveedor impide resolver las 1000 en un segundo.</p>
+<p>Puedes ver el efecto sin gastar tokens:</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/07_async_simulado.py" target="_blank">07_async_simulado.py</a></p>
+<pre><code class="language-python">import asyncio
+import time
+
+PETICIONES = 40
+LATENCIA = 0.05          # segundos que "tarda" el proveedor en contestar
+EN_PARALELO = 10         # cuántas dejamos en vuelo a la vez
+
+
+def sincrono():
+    for _ in range(PETICIONES):
+        time.sleep(LATENCIA)                 # no hacemos nada más que esperar
+
+
+async def peticion(semaforo):
+    async with semaforo:                     # máximo EN_PARALELO a la vez
+        await asyncio.sleep(LATENCIA)        # mientras espera, avanzan otras
+
+
+async def asincrono():
+    semaforo = asyncio.Semaphore(EN_PARALELO)
+    await asyncio.gather(*(peticion(semaforo) for _ in range(PETICIONES)))
+
+
+inicio = time.perf_counter()
+sincrono()
+print(f"síncrono:  {time.perf_counter() - inicio:.1f} s")
+
+inicio = time.perf_counter()
+asyncio.run(asincrono())
+print(f"asíncrono: {time.perf_counter() - inicio:.1f} s")</code></pre>
+<pre><code class="language-plaintext">síncrono:  2.1 s
+asíncrono: 0.2 s</code></pre>
+<p>Con Gemini, la versión asíncrona del cliente está en <code>client.aio</code>:</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/08_async_gemini.py" target="_blank">08_async_gemini.py</a></p>
+<pre><code class="language-python">import asyncio
+import os
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()
+MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash-lite")
+REGLAS = "Responde solo POSITIVA, NEGATIVA o NEUTRA."
+
+
+async def clasificar(client, semaforo, opinion):
+    async with semaforo:
+        r = await client.aio.models.generate_content(   # .aio = asíncrono
+            model=MODEL,
+            contents=f"{REGLAS}\n&lt;opinion&gt;{opinion}&lt;/opinion&gt;",
+        )
+        return r.text.strip()
+
+
+async def main():
+    client = genai.Client(api_key=os.getenv("API_KEY_GOOGLE"))
+    opiniones = ["Excelente lavadora.", "Llegó rota.", "Cumple, nada más."]
+    semaforo = asyncio.Semaphore(5)                        # ajústalo a TU límite
+    # gather regresa los resultados en el mismo orden que las opiniones
+    resultados = await asyncio.gather(
+        *(clasificar(client, semaforo, o) for o in opiniones)
+    )
+    for opinion, resultado in zip(opiniones, resultados):
+        print(resultado, "|", opinion)
+
+
+asyncio.run(main())</code></pre>
+<ul>
+<li><strong><code>Semaphore</code></strong> limita cuántas tareas entran a la vez <span class="cites">[<a class="cite" href="#ref-6">6</a>]</span>. Controla la concurrencia, no las peticiones por minuto.</li>
+<li><strong><code>gather</code></strong> regresa los resultados en el mismo orden que las tareas <span class="cites">[<a class="cite" href="#ref-7">7</a>]</span>.</li>
+</ul>
+<div class="warn"><div class="def-label">Los límites reales</div><p>El "500 por segundo" es un ejemplo. Gemini suele medir peticiones por minuto (RPM), tokens por minuto (TPM) y peticiones por día (RPD), y los aplica por proyecto, no por clave <span class="cites">[<a class="cite" href="#ref-8">8</a>]</span>. Ante un error 429, reintenta con esperas crecientes y un máximo de intentos <span class="cites">[<a class="cite" href="#ref-9">9</a>]</span>.</p></div>
+
+<h3 id="cache">Prompt caching</h3>
+<p>El proveedor puede reutilizar el trabajo hecho con el <strong>inicio</strong> de un prompt si se repite idéntico. De ahí la regla: <strong>lo estático arriba, lo dinámico abajo</strong>. Google recomienda justo eso: ordenar de lo estático a lo volátil <span class="cites">[<a class="cite" href="#ref-10">10</a>]</span>.</p>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 190" role="img" aria-label="La caché compara desde el primer token: lo que cambia va al final."><defs><marker id="m-cache" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="10" y="28" width="330" height="96" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="175.0" y="73.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Estático</text><text x="175.0" y="90.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">rol, reglas, descripción, ejemplos</text><rect x="10" y="130" width="330" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="175.0" y="152.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Dinámico: la opinión</text><rect x="400" y="28" width="330" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="565.0" y="50.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Dinámico: la opinión</text><rect x="400" y="68" width="330" height="96" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="565.0" y="113.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Estático</text><text x="565.0" y="130.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">rol, reglas, descripción, ejemplos</text><text x="10" y="16" text-anchor="start" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">Sí: el inicio se repite</text><text x="400" y="16" text-anchor="start" fill="#ea6c6c" font-family="Inter,sans-serif" font-size="11.5">No: cambia desde el primer token</text><text x="10" y="183" text-anchor="start" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">El prefijo se puede reutilizar</text><text x="400" y="183" text-anchor="start" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">No hay prefijo que reutilizar</text></svg></div><div class="fig-caption">La caché compara desde el primer token: lo que cambia va al final.</div></div>
+<p>En Gemini, la caché implícita viene activada desde los modelos 2.5. Hace falta un mínimo de tokens de entrada: la documentación indica 4,096 para Gemini 3 y 4, y 2,048 para Gemini 2.5 <span class="cites">[<a class="cite" href="#ref-10">10</a>]</span>. Nuestros prompts de clase son más cortos, así que no se benefician todavía, pero el hábito sirve.</p>
+
+<h2 id="conversacion">De una pregunta a una conversación</h2>
+<h3 id="memoria">El modelo no tiene memoria</h3>
+<p>Con <code>generate_content</code>, cada llamada es independiente. Es lo que muestra la última pregunta de <code>batching.py</code>, "¿cuál fue el primer mensaje que mandé?":</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/09_sin_memoria.py" target="_blank">09_sin_memoria.py</a></p>
+<pre><code class="language-python">import os
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()
+client = genai.Client(api_key=os.getenv("API_KEY_GOOGLE"))
+MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash-lite")
+
+client.models.generate_content(model=MODEL, contents="Hola, me llamo Ana")
+
+# Esta llamada NO sabe nada de la anterior
+pregunta = "¿Cuál fue el primer mensaje que mandé?"
+r = client.models.generate_content(model=MODEL, contents=pregunta)
+print(r.text)</code></pre>
+<p>Para que "recuerde", le reenviamos el historial en cada ronda:</p>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 210" role="img" aria-label="El modelo no recuerda: en cada ronda se le reenvía la conversación completa."><defs><marker id="m-rondas" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="100" y="14" width="200" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="200.0" y="36.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">user: Hola</text><rect x="100" y="74" width="200" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="200.0" y="96.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">user: Hola</text><rect x="310" y="74" width="200" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="410.0" y="96.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">model: Qué onda</text><rect x="100" y="114" width="410" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="305.0" y="136.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">user: ¿Qué día es hoy?</text><rect x="100" y="168" width="410" height="34" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="305.0" y="190.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">todo lo anterior + el mensaje nuevo</text><rect x="600" y="14" width="130" height="34" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="665.0" y="36.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><rect x="600" y="94" width="130" height="34" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="665.0" y="116.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><rect x="600" y="168" width="130" height="34" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="665.0" y="190.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><path d="M300 31H598" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-rondas)"/><path d="M510 111H598" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-rondas)"/><path d="M510 185H598" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-rondas)"/><text x="10" y="35" text-anchor="start" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">Ronda 1</text><text x="10" y="115" text-anchor="start" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">Ronda 2</text><text x="10" y="189" text-anchor="start" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">Ronda 3</text></svg></div><div class="fig-caption">El modelo no recuerda: en cada ronda se le reenvía la conversación completa.</div></div>
+<p>También hay API que guardan la conversación del lado del servidor, como Interactions, con <code>previous_interaction_id</code> <span class="cites">[<a class="cite" href="#ref-11">11</a>]</span>.</p>
+<div class="warn"><div class="def-label">¿Qué día es hoy?</div><p>Un LLM sin herramientas no tiene reloj. Si la fecha no está en el contexto, puede inventarla. Para que conteste "28 de noviembre" con fundamento, hay que <strong>ponerla en el prompt</strong> o darle una tool.</p></div>
+
+<h3 id="roles">Roles</h3>
+<div class="tabla"><table>
+<tr><th>Quién habla</th><th>Nombre común</th><th>En Gemini (<code>generate_content</code>)</th></tr>
+<tr><td>Quien desarrolla: reglas</td><td><code>system</code></td><td><code>system_instruction</code>, en la configuración</td></tr>
+<tr><td>La persona</td><td><code>user</code></td><td><code>user</code></td></tr>
+<tr><td>El modelo</td><td><code>assistant</code></td><td><code>model</code></td></tr>
+</table></div>
+<p>En la pizarra escribimos <code>{role, message}</code> como idea general. En Gemini, el texto va dentro de <code>parts</code>.</p>
+
+<h3 id="system">System prompt</h3>
+<p>Son las instrucciones de mayor jerarquía. "System prompt" y "system message" se usan casi como sinónimos. Como modelo mental del curso, piensa en dos zonas: una <strong>fija</strong> (rol, reglas, formato) y una que se <strong>carga dinámicamente</strong> (fecha, datos del usuario). Por la caché, la fija va primero.</p>
+
+<h3 id="chat">El chat de opiniones</h3>
+<p>La primera versión, <code>chat1.py</code>, metía todo en un solo string:</p>
+<pre><code class="language-python">historial_mensajes = [peticion_usuario]
+...
+prompt = f"""
+Eres un especialista en analisis de comentarios...
+Mensaje usuario: {peticion_usuario}
+Historial de mensajes: {historial_mensajes}
+"""</code></pre>
+<p>Funciona para entender la idea, pero el mensaje actual viaja <strong>dos veces</strong>, el historial no distingue quién habló y las reglas se mezclan con los datos. Con roles queda así:</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/10_chat_roles.py" target="_blank">10_chat_roles.py</a></p>
+<pre><code class="language-python">import os
+from datetime import date
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+load_dotenv()
+client = genai.Client(api_key=os.getenv("API_KEY_GOOGLE"))
+MODEL = os.getenv("GOOGLE_MODEL", "gemini-3.5-flash-lite")
+
+# Lo fijo arriba; lo que cambia (la fecha), al final
+SYSTEM_PROMPT = f"""
+Eres especialista en análisis de opiniones de productos y asistes por chat.
+Cuando te pidan analizar una opinión, devuelve:
+- razonamiento
+- sentimiento (POSITIVA, NEGATIVA o NEUTRA)
+- requiere_asistencia (SI o NO)
+No repitas la opinión analizada.
+
+Fecha de hoy: {date.today().isoformat()}
+"""
+config = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT)
+
+
+def mensaje(rol, texto):
+    return types.Content(role=rol, parts=[types.Part(text=texto)])
+
+
+historial = []
+print("🤖 Hola, ¿qué opiniones quieres analizar hoy? (SALIDA para terminar)")
+
+while True:
+    texto = input("\n👤: ").strip()
+    if texto.upper() == "SALIDA":
+        break
+    historial.append(mensaje("user", texto))
+    respuesta = client.models.generate_content(
+        model=MODEL, contents=historial, config=config
+    )
+    historial.append(mensaje("model", respuesta.text))
+    print("\n🤖:", respuesta.text)
+    print("   tokens de entrada:", respuesta.usage_metadata.prompt_token_count)</code></pre>
+<p>Observa cómo crecen los tokens de entrada en cada turno: se reenvía todo lo anterior.</p>
+<details class="dive"><summary><span class="tag">Profundización</span>Chat templates: lo que ve el modelo por dentro</summary><div class="dbody">
+<p>El modelo no recibe una lista de diccionarios, sino una sola secuencia de tokens. El <strong>chat template</strong> une los mensajes y marca cada turno con tokens especiales. Por ejemplo, en formato ChatML:</p>
+<pre><code class="language-plaintext">&lt;|im_start|&gt;system
+Eres un experto en opiniones.&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+No está chida, llegó rota.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant</code></pre>
+<p>Con API como la de Gemini no lo armas tú. Con modelos abiertos que corres localmente, hay que usar el template correcto de cada modelo.</p></div></details>
+
+<h2 id="contexto">La ventana de contexto</h2>
+<h3 id="rot">Más contexto no es más inteligencia</h3>
+<p>En clase lo resumimos como "context window ↑, inteligencia ↓". La versión precisa: lo que afecta no es el <strong>tamaño</strong> de la ventana, sino <strong>cuánto la llenas</strong>. Una ventana de un millón de tokens con cinco mil usados no es un problema por ser grande.</p>
+<p>Al crecer la entrada, el desempeño se vuelve menos confiable. Se midió en 18 modelos <span class="cites">[<a class="cite" href="#ref-5">5</a>]</span> y se conoce como <strong>context rot</strong> <span class="cites">[<a class="cite" href="#ref-12">12</a>, <a class="cite" href="#ref-13">13</a>]</span>. Es una degradación gradual y depende del modelo y la tarea.</p>
+
+<h3 id="historial">Qué hacer con un historial largo</h3>
+<p>¿Caben 10,000? Depende de la unidad. <strong>10,000 tokens</strong> caben de sobra en una ventana de un millón. <strong>10,000 mensajes</strong> quizá no: a 200 tokens cada uno serían 2 millones. Y aunque quepan, cuestan y meten ruido.</p>
+<p>Por eso no conviene cargar todo el historial en el system prompt. Opciones <span class="cites">[<a class="cite" href="#ref-13">13</a>]</span>:</p>
+<div class="tabla"><table>
+<tr><th>Técnica</th><th>Idea</th><th>Qué arriesgas</th></tr>
+<tr><td>Head / tail</td><td>Mandar solo los primeros o los últimos mensajes</td><td>Perder lo de en medio</td></tr>
+<tr><td>Buscar bajo demanda</td><td>Dar una tool para leer mensajes cuando haga falta</td><td>Que el agente no sepa qué buscar</td></tr>
+<tr><td>Compactación</td><td>Resumir lo anterior y seguir con el resumen</td><td>Perder detalles</td></tr>
+<tr><td>Notas</td><td>Guardar lo importante fuera del contexto</td><td>Que las notas queden incompletas</td></tr>
+</table></div>
+<p>Las tools <code>read_messages(10)</code> y <code>read_messages("palabra", idx)</code> de la pizarra, como dos funciones separadas:</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/11_historial.py" target="_blank">11_historial.py</a></p>
+<pre><code class="language-python"># Historial de juguete: 10,000 mensajes
+historial = [{"role": "user", "message": f"Opinión {i}: todo bien"} for i in range(10_000)]
+historial[4321]["message"] = "Opinión 4321: la lavadora llegó rota"
+
+
+def leer_ultimos(n: int = 10) -&gt; str:
+    """Regresa los últimos n mensajes (tail) y avisa cuántos hay."""
+    n = max(1, min(n, 50))                       # tope: nunca regresa todo
+    lineas = [m["message"] for m in historial[-n:]]
+    aviso = f"[Mostrando los últimos {len(lineas)} de {len(historial)}]"
+    return "\n".join(lineas + [aviso])
+
+
+def buscar_mensajes(palabra: str, desde: int = 0, limite: int = 5) -&gt; str:
+    """Busca una palabra desde un índice. Regresa máximo `limite` mensajes."""
+    hallados = [(i, m["message"]) for i, m in enumerate(historial)
+                if i &gt;= desde and palabra.lower() in m["message"].lower()]
+    lineas = [f"{i}: {texto}" for i, texto in hallados[:limite]]
+    aviso = f"[{len(lineas)} de {len(hallados)} coincidencias]"
+    return "\n".join(lineas + [aviso])
+
+
+print(leer_ultimos(3))
+print(buscar_mensajes("rota"))</code></pre>
+
+<h3 id="rag">RAG</h3>
+<p>"¿Cuántos alumnos hay en mi clase?" El modelo no puede saberlo si ese dato no está en su contexto. <strong>RAG</strong> (<em>Retrieval-Augmented Generation</em>) primero <strong>recupera</strong> la información relevante y después la <strong>agrega al prompt</strong>.</p>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 190" role="img" aria-label="RAG: primero se recupera la información y después se agrega al prompt."><defs><marker id="m-rag" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="10" y="14" width="180" height="50" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="100.0" y="36.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Pregunta</text><text x="100.0" y="53.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">¿Cuántos alumnos hay?</text><rect x="10" y="124" width="180" height="50" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="100.0" y="146.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Documentos</text><text x="100.0" y="163.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">listas, PDF, tablas</text><rect x="270" y="124" width="180" height="50" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="360.0" y="146.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Buscar</text><text x="360.0" y="163.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">fragmentos relevantes</text><rect x="270" y="14" width="180" height="50" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="360.0" y="36.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Prompt</text><text x="360.0" y="53.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">pregunta + fragmentos</text><rect x="520" y="14" width="90" height="50" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="565.0" y="44.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><rect x="655" y="14" width="75" height="50" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="692.5" y="44.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">50</text><path d="M190 39H268" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-rag)"/><path d="M190 149H268" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-rag)"/><path d="M100 64C100 100 290 90 320 122" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-rag)"/><path d="M380 124V66" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-rag)"/><path d="M450 39H518" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-rag)"/><path d="M610 39H653" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-rag)"/></svg></div><div class="fig-caption">RAG: primero se recupera la información y después se agrega al prompt.</div></div>
+<p>El término viene de un artículo de 2020 que combinaba un modelo generador con un índice de Wikipedia <span class="cites">[<a class="cite" href="#ref-14">14</a>]</span>. Hoy se usa de forma más amplia para el patrón "buscar y luego responder". RAG no cambia los pesos del modelo ni garantiza la respuesta: si recuperas mal, responde mal.</p>
+
+<h2 id="ejercicios">Ejercicios</h2>
+<details class="ex"><summary><span class="tag">Ejercicio 1</span>600 peticiones de 2 s cada una. ¿Cuánto tardan en síncrono y con 30 en paralelo?</summary><div class="dbody"><p>Síncrono: 600 × 2 = 1200 s (20 min). Con 30 en paralelo: 1200 / 30 = 40 s, si el límite del proveedor lo permite: serían 15 por segundo, es decir, 900 por minuto.</p></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 2</span>Un compañero puso la hora exacta en la primera línea del system prompt. ¿Qué problema causa?</summary><div class="dbody"><p>El inicio cambia en cada llamada, así que la caché no puede reutilizar el resto. La hora debe ir al final.</p></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 3</span>Mandas 20 opiniones en un lote y regresan 19 análisis. ¿Cómo lo detectas y qué haces?</summary><div class="dbody"><p>Comparas los <code>id</code> recibidos contra los enviados, identificas el que falta y vuelves a pedir solo ese. Sin <code>id</code>, los resultados podrían quedar recorridos sin que te enteres.</p></div></details>
+
+<h2 id="fuentes">Fuentes</h2>
+<ol class="refs">
+<li id="ref-1">Anthropic. Batch processing. <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing" target="_blank">https://platform.claude.com/docs/en/build-with-claude/batch-processing</a>. Consultado el 2026-12-02.</li>
+<li id="ref-2">Cheng, Z., Kasai, J. y Yu, T. (2023). Batch Prompting. <a href="https://arxiv.org/abs/2301.08721" target="_blank">https://arxiv.org/abs/2301.08721</a>. Consultado el 2026-12-02.</li>
+<li id="ref-3">Lin, J. et al. (2023). BatchPrompt. <a href="https://arxiv.org/abs/2309.00384" target="_blank">https://arxiv.org/abs/2309.00384</a>. Consultado el 2026-12-02.</li>
+<li id="ref-4">Liu, N. F. et al. (2023). Lost in the Middle: How Language Models Use Long Contexts. <a href="https://arxiv.org/abs/2307.03172" target="_blank">https://arxiv.org/abs/2307.03172</a>. Consultado el 2026-12-02.</li>
+<li id="ref-5">Hong, K., Troynikov, A. y Huber, J. (2025). Context Rot. Chroma. <a href="https://www.trychroma.com/research/context-rot" target="_blank">https://www.trychroma.com/research/context-rot</a>. Consultado el 2026-12-02.</li>
+<li id="ref-6">Python. asyncio: Synchronization primitives (Semaphore). <a href="https://docs.python.org/3/library/asyncio-sync.html" target="_blank">https://docs.python.org/3/library/asyncio-sync.html</a>. Consultado el 2026-12-02.</li>
+<li id="ref-7">Python. asyncio: Coroutines and tasks (gather). <a href="https://docs.python.org/3/library/asyncio-task.html" target="_blank">https://docs.python.org/3/library/asyncio-task.html</a>. Consultado el 2026-12-02.</li>
+<li id="ref-8">Google. Rate limits. <a href="https://aistudio.google.com/docs/rate-limits" target="_blank">https://aistudio.google.com/docs/rate-limits</a>. Consultado el 2026-12-02.</li>
+<li id="ref-9">Google. Troubleshooting. <a href="https://aistudio.google.com/docs/troubleshooting" target="_blank">https://aistudio.google.com/docs/troubleshooting</a>. Consultado el 2026-12-02.</li>
+<li id="ref-10">Google. Context caching. <a href="https://aistudio.google.com/docs/caching" target="_blank">https://aistudio.google.com/docs/caching</a>. Consultado el 2026-12-02.</li>
+<li id="ref-11">Google. Interactions API. <a href="https://aistudio.google.com/docs/interactions" target="_blank">https://aistudio.google.com/docs/interactions</a>. Consultado el 2026-12-02.</li>
+<li id="ref-12">Anthropic. Context windows. <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows" target="_blank">https://platform.claude.com/docs/en/build-with-claude/context-windows</a>. Consultado el 2026-12-02.</li>
+<li id="ref-13">Anthropic (2025). Effective context engineering for AI agents. <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank">https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents</a>. Consultado el 2026-12-02.</li>
+<li id="ref-14">Lewis, P. et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. <a href="https://arxiv.org/abs/2005.11401" target="_blank">https://arxiv.org/abs/2005.11401</a>. Consultado el 2026-12-02.</li>
+</ol>
+
+  </main>
+</div>
+
+<script>
+  hljs.highlightAll();
+  const heads = document.querySelectorAll('h2[id],h3[id]');
+  const links = document.querySelectorAll('.toc-sidebar a');
+  const obs = new IntersectionObserver(e => {
+    e.forEach(en => {
+      if (en.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector(`.toc-sidebar a[href="#${en.target.id}"]`);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, {rootMargin:'-15% 0px -70% 0px'});
+  heads.forEach(h => obs.observe(h));
+</script>
+</body>
+</html>
