@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic Design Patterns: Reflection — Clases DS Tukey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  :root{--bg:#0f0f11;--bg-alt:#17171b;--border:#2a2a30;--accent:#6c7fea;--accent-dim:rgba(108,127,234,.1);--text:#e2e2e8;--text-2:#8a8a9a;--text-3:#525260}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:15px}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  nav{border-bottom:1px solid var(--border);padding:0 2.5rem;height:52px;display:flex;align-items:center;position:sticky;top:0;background:var(--bg);z-index:100}
+  .nav-left{display:flex;align-items:center;gap:10px;font-size:13px}
+  .nav-left a{color:var(--text-2)}.nav-left a:hover{color:var(--text);text-decoration:none}
+  .nav-sep{color:var(--text-3)}.nav-current{color:var(--text);font-weight:500}
+  /* LAYOUT */
+  .wrap{display:flex;justify-content:center;gap:2rem;max-width:1020px;margin:0 auto;padding:48px 2.5rem 80px}
+  /* SIDEBAR */
+  .toc-sidebar{flex:0 0 210px;position:sticky;top:72px;align-self:flex-start;max-height:calc(100vh - 90px);overflow-y:auto;padding-top:2rem;font-family:'Inter',sans-serif;font-size:.78rem;line-height:1.5}
+  .toc-sidebar h2{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin:0 0 .75rem}
+  .toc-sidebar ol{margin:0;padding:0 0 0 1rem;list-style:decimal}
+  .toc-sidebar ol ol{margin-top:.2rem;font-size:.95em}
+  .toc-sidebar li{margin:.3rem 0}
+  .toc-sidebar a{color:var(--text-2);text-decoration:none;transition:color .15s}
+  .toc-sidebar a:hover,.toc-sidebar a.active{color:var(--accent)}
+  /* CONTENT */
+  .content{flex:1;min-width:0}
+  .page-head{padding-bottom:28px;border-bottom:1px solid var(--border);margin-bottom:40px}
+  .page-mod{font-size:11px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;font-family:'JetBrains Mono',monospace}
+  h1{font-size:1.85rem;font-weight:700;letter-spacing:-.4px;line-height:1.2;color:var(--text)}
+  .lead{margin-top:12px;color:var(--text-2);font-size:.95rem;line-height:1.75}
+  h2{font-size:1.15rem;font-weight:700;letter-spacing:-.2px;color:var(--text);margin:44px 0 14px}
+  h3{font-size:.95rem;font-weight:600;color:var(--text);margin:26px 0 10px}
+  p{color:var(--text-2);margin-bottom:14px}
+  ul,ol{padding-left:1.4em;margin-bottom:14px;color:var(--text-2)}li{margin-bottom:5px}
+  strong{color:var(--text);font-weight:600}
+  code{font-family:'JetBrains Mono',monospace;font-size:.82em;background:var(--bg-alt);padding:2px 5px;border-radius:4px;border:1px solid var(--border);color:#c9d1d9}
+  pre{margin:18px 0;border-radius:8px;border:1px solid var(--border);overflow-x:auto}
+  pre code{background:none;border:none;padding:0;font-size:.83rem;line-height:1.65}
+  .def{border-left:2px solid var(--accent);background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .def .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .def p{margin:0;font-size:.9rem}
+  .def p + p{margin-top:10px}
+  .warn{border-left:2px solid #ea6c6c;background:var(--bg-alt);padding:14px 18px;border-radius:0 7px 7px 0;margin:18px 0}
+  .warn .def-label{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#ea6c6c;margin-bottom:6px}
+  .warn p{margin:0;font-size:.9rem}
+  .warn p + p{margin-top:10px}
+  .formula{background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:18px 22px;margin:18px 0;text-align:center;overflow-x:auto;color:var(--text)}
+  .formula-steps .formula{margin:10px 0}
+  details{border:1px solid var(--border);border-radius:8px;margin:18px 0;overflow:hidden}
+  details.ex{border-left:2px solid var(--accent)}details.dive{border-left:2px solid var(--text-3)}
+  summary{padding:12px 16px;cursor:pointer;font-weight:600;font-size:.875rem;color:var(--text-2);display:flex;align-items:center;gap:8px;list-style:none;background:var(--bg-alt);user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";color:var(--accent);transition:transform .2s;font-size:.75rem}
+  details[open] summary::before{transform:rotate(90deg)}
+  details[open] summary{color:var(--text)}
+  .dbody{padding:16px 18px;border-top:1px solid var(--border)}
+  .dbody>*:last-child{margin-bottom:0}
+  .tag{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--text-3);margin-right:4px}
+  .fig{margin:22px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg-alt)}
+  .fig img{display:block;width:100%;height:auto}
+  .fig-caption{padding:8px 14px;font-size:.78rem;color:var(--text-3);border-top:1px solid var(--border)}
+  .nb-ref{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:.85rem;flex-wrap:wrap}
+  .nb-label{font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3);background:var(--bg-alt);border:1px solid var(--border);padding:3px 8px;border-radius:4px}
+  .nb-refs{margin-bottom:40px}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.85rem}
+  th,td{padding:8px 12px;border:1px solid var(--border);text-align:left;color:var(--text-2)}
+  th{background:var(--bg-alt);color:var(--text);font-weight:600}
+  td.num{font-family:'JetBrains Mono',monospace;text-align:right}
+  tr.hl td{background:rgba(108,127,234,.07);color:var(--text)}
+  @media(max-width:860px){.toc-sidebar{display:none}}
+  /* EXTRA (gen-ai) */
+  .diagram{margin:22px 0;border:1px solid var(--border);border-radius:8px;background:var(--bg-alt);overflow:hidden}
+  .diagram .scroll{padding:14px;overflow-x:auto}
+  .diagram svg{display:block;width:100%;height:auto;min-width:560px}
+  .cites{font-size:.78em;color:var(--text-3);white-space:nowrap}
+  a.cite{color:var(--text-2)}
+  ol.refs{font-size:13px;line-height:1.55;padding-left:2em}
+  ol.refs li{margin-bottom:9px;overflow-wrap:anywhere;scroll-margin-top:70px}
+  ol.refs li:target{background:var(--accent-dim);border-radius:4px}
+  h2,h3{scroll-margin-top:70px}
+  .tabla{overflow-x:auto}
+  .archivo{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-2);margin:18px 0 -10px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-left">
+    <a href="../index.html">Inicio</a>
+    <span class="nav-sep">/</span>
+    <span class="nav-current">Agentic Design Patterns: Reflection</span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <aside class="toc-sidebar">
+    <h2>Contenido</h2>
+    <ol>
+<li><a href="#patrones">Agentic Design Patterns</a>
+</li>
+<li><a href="#reflection">Reflection</a>
+<ol>
+<li><a href="#dos-formas">Dos formas de hacerlo</a></li>
+</ol>
+</li>
+<li><a href="#proyecto">Mini proyecto: el agente graficador</a>
+<ol>
+<li><a href="#exec">Ejecutar un string: <code>exec()</code> y el namespace</a></li>
+<li><a href="#contexto">Qué ve el agente de los datos</a></li>
+<li><a href="#v0">Paso 1: generar y ejecutar</a></li>
+<li><a href="#self">Paso 2: self-reflection con feedback externo</a></li>
+<li><a href="#ver">Paso 2b: que vea su gráfica</a></li>
+</ol>
+</li>
+<li><a href="#reflector">Paso 3: un segundo LLM como reflector</a>
+<ol>
+<li><a href="#corrida">Lo que pasó, vuelta por vuelta</a></li>
+<li><a href="#cual">¿Cuál conviene?</a></li>
+</ol>
+</li>
+<li><a href="#evals">Evals: ¿de verdad mejoró?</a>
+<ol>
+<li><a href="#tipos">Objetivos y subjetivos</a></li>
+<li><a href="#juez">LLM-as-a-judge y sus sesgos</a></li>
+<li><a href="#eval-script">Un eval para el proyecto</a></li>
+</ol>
+</li>
+<li><a href="#otra-forma">Ejecutar código de otra forma</a>
+</li>
+<li><a href="#ejercicios">Ejercicios</a>
+</li>
+<li><a href="#fuentes">Fuentes</a>
+</li>
+    </ol>
+  </aside>
+
+  <main class="content">
+    <div class="page-head">
+      <div class="page-mod">G5 — patrones agénticos</div>
+      <h1>Agentic Design Patterns: Reflection</h1>
+      <p class="lead">Qué son los Agentic Design Patterns y por qué los usamos. El primero, Reflection: el agente graficador de la clase, que genera código de matplotlib, lo ejecuta con exec() y lo mejora con feedback externo o con un segundo LLM, y cómo saber con evals si de verdad mejoró.</p>
+    </div>
+
+    <div class="nb-refs">
+<div class="nb-ref"><span class="nb-label">Código</span><a href="https://github.com/jmlopezfabian/TukeyNotas/tree/main/notebooks/gen_ai" target="_blank">notebooks/gen_ai/</a></div>
+<div class="nb-ref"><span class="nb-label">Módulo previo</span><a href="genai-tool-calling.html">G4 — Tool Calling con Gemini</a></div>
+    </div>
+
+<h2 id="patrones">Agentic Design Patterns</h2>
+<p>Hasta ahora casi todo lo hicimos en <strong>una sola llamada</strong>: le pides algo al modelo y te quedas con lo primero que responde. Andrew Ng lo compara con pedirle a alguien que escriba un ensayo de principio a fin, sin borrar nada. Con un flujo agéntico, el modelo hace un borrador, lo revisa y lo corrige, varias veces <span class="cites">[<a class="cite" href="#ref-1">1</a>]</span>.</p>
+<p>Los <strong>Agentic Design Patterns</strong> son formas probadas de organizar esas llamadas. Son <em>bloques de construcción</em>: cada uno resuelve un problema y se combinan entre sí. Ng describe cuatro <span class="cites">[<a class="cite" href="#ref-1">1</a>]</span>:</p>
+<div class="tabla"><table>
+<tr><th>Patrón</th><th>Idea</th><th>En el curso</th></tr>
+<tr><td><strong>Reflection</strong></td><td>El modelo revisa su trabajo y lo mejora con esa crítica</td><td>Este módulo</td></tr>
+<tr><td><strong>Tool use</strong></td><td>El modelo pide ejecutar funciones para buscar información, actuar o procesar datos <span class="cites">[<a class="cite" href="#ref-2">2</a>]</span></td><td>Sí. Las bases, en G3 y G4</td></tr>
+<tr><td>Planning</td><td>El modelo arma un plan de varios pasos y lo sigue</td><td>No</td></tr>
+<tr><td>Multi-agent</td><td>Varios agentes, cada uno con un rol, colaboran en una tarea</td><td>No (lo tocamos con los subagentes de G3)</td></tr>
+</table></div>
+<div class="def"><div class="def-label">Por qué los usamos</div><p>No son teoría: son la forma de pasar de "el modelo responde" a "el sistema entrega algo que funciona". Vamos a ver dos: <strong>Reflection</strong> y <strong>Tool use</strong>.</p></div>
+
+<h2 id="reflection">Reflection</h2>
+<p><strong>Reflection</strong> es pedirle a un LLM que reflexione sobre lo que ya hizo, lo critique y lo reescriba. Ng lo describe así: el modelo critica su propia salida y usa ese feedback para mejorar la respuesta <span class="cites">[<a class="cite" href="#ref-3">3</a>]</span>.</p>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 270" role="img" aria-label="Reflection: el generador responde, el reflector la critica y el generador reescribe con esa crítica. El ciclo se repite hasta aprobar o llegar a N veces."><defs><marker id="m-reflexion" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="10" y="50" width="130" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="75.0" y="74.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Petición</text><text x="75.0" y="91.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">del usuario</text><rect x="190" y="50" width="150" height="54" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="265.0" y="74.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Generador</text><text x="265.0" y="91.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">LLM: intenta responder</text><rect x="420" y="50" width="150" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="495.0" y="74.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Respuesta</text><text x="495.0" y="91.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">código, texto, gráfica</text><rect x="420" y="190" width="150" height="54" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="495.0" y="214.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Reflector</text><text x="495.0" y="231.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">critica la respuesta</text><rect x="640" y="190" width="90" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="685.0" y="214.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Final</text><text x="685.0" y="231.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">respuesta</text><path d="M140 77H188" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-reflexion)"/><path d="M340 77H418" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-reflexion)"/><path d="M495 104V188" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-reflexion)"/><path d="M420 217H265V106" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-reflexion)"/><path d="M570 217H638" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-reflexion)"/><text x="342" y="208" text-anchor="middle" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">crítica</text><text x="380" y="140" text-anchor="middle" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">CICLO: repite hasta N veces</text><text x="380" y="158" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">genera → critica → reescribe</text><text x="604" y="208" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11.5">¿aprobada?</text><text x="604" y="236" text-anchor="middle" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">sí</text></svg></div><div class="fig-caption">Reflection: el generador responde, el reflector la critica y el generador reescribe con esa crítica. El ciclo se repite hasta aprobar o llegar a N veces.</div></div>
+<p>Se compone de dos papeles:</p>
+<ul>
+<li><strong>Generador.</strong> Intenta responder la petición del usuario.</li>
+<li><strong>Reflector.</strong> Revisa la respuesta, como un maestro que da crítica constructiva, y devuelve qué cambiar. El generador reescribe y se repite hasta que la respuesta pasa o se acaban las vueltas.</li>
+</ul>
+<div class="def"><div class="def-label">La idea central</div><p>Tener <strong>algo</strong> que le dé feedback al modelo. Ese algo puede ser otro LLM, un compilador, un test, el resultado de ejecutar el código o una persona.</p></div>
+<div class="warn"><div class="def-label">Cuesta tiempo</div><p>Cada vuelta son una o más llamadas extra. Los sistemas agénticos cambian latencia y costo por mejores resultados <span class="cites">[<a class="cite" href="#ref-4">4</a>]</span>. Para una app que debe responder en milisegundos, reflection puede no ser apropiado.</p></div>
+
+<h3 id="dos-formas">Dos formas de hacerlo</h3>
+<div class="tabla"><table>
+<tr><th></th><th>Self-reflection con feedback externo</th><th>LLM reflector</th></tr>
+<tr><td>Quién critica</td><td>El mismo LLM, en la misma conversación</td><td>Otra llamada, con otro rol y contexto limpio. Puede ser otro modelo</td></tr>
+<tr><td>De dónde sale la crítica</td><td>De señales que el modelo <strong>no inventa</strong>: un error de sintaxis, un traceback, la imagen que generó su código</td><td>Del juicio del reflector, guiado por criterios que tú escribes</td></tr>
+<tr><td>En la literatura</td><td>CRITIC y Reflexion: verificar con herramientas o tests ayuda <span class="cites">[<a class="cite" href="#ref-5">5</a>, <a class="cite" href="#ref-6">6</a>]</span></td><td>Ng: un agente genera y otro critica <span class="cites">[<a class="cite" href="#ref-3">3</a>]</span>. Anthropic lo llama <em>evaluator-optimizer</em> <span class="cites">[<a class="cite" href="#ref-4">4</a>]</span></td></tr>
+</table></div>
+<p>Ojo con la self-reflection <strong>sin</strong> nada externo, solo "revisa tu respuesta". En razonamiento, los LLM tienen problemas para autocorregirse sin feedback externo y a veces empeoran <span class="cites">[<a class="cite" href="#ref-7">7</a>]</span>. La revisión de Kamoi et al. concluye que la autocorrección funciona bien en tareas con feedback externo confiable <span class="cites">[<a class="cite" href="#ref-8">8</a>]</span>.</p>
+
+<h2 id="proyecto">Mini proyecto: el agente graficador</h2>
+<p>Es el proyecto que armamos en clase: le haces una pregunta sobre un CSV y el agente escribe el código de matplotlib que la responde con una gráfica. Es el mismo ejemplo que usa el curso de Agentic AI de Ng para enseñar reflection <span class="cites">[<a class="cite" href="#ref-9">9</a>]</span>.</p>
+<pre><code class="language-text">notebooks/gen_ai/
+├── data/
+│   └── StudentsPerformance.csv   ← 1,000 estudiantes: género, nivel educativo de los padres, calificaciones...
+├── 19_exec_namespace.py          ← cómo funciona exec()
+├── 20_graficador.py              ← el agente de la clase: genera, ejecuta y, si truena, reintenta
+├── 21_self_reflection.py         ← además, VE la imagen que generó
+├── 22_reflector.py               ← un segundo LLM critica la gráfica
+├── 23_evals.py                   ← ¿de verdad mejoró?
+└── images/                       ← las gráficas y el código que generó el agente</code></pre>
+<p>El CSV tiene una fila por estudiante: <code>gender, race/ethnicity, parental level of education, lunch, test preparation course</code> y las calificaciones de <code>math</code>, <code>reading</code> y <code>writing</code>, de 0 a 100.</p>
+
+<h3 id="exec">Ejecutar un string: <code>exec()</code> y el namespace</h3>
+<p>El modelo regresa texto. Para que ese texto se convierta en una gráfica hay que <strong>ejecutarlo</strong>. <code>exec(codigo, namespace)</code> corre un string como código de Python. El <code>namespace</code> es un diccionario que funciona en las dos direcciones: lo que pongas ahí lo ve el código, y las variables que el código cree quedan ahí.</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/19_exec_namespace.py" target="_blank">19_exec_namespace.py</a></p>
+<pre><code class="language-python">"""exec() ejecuta un string como código de Python. El namespace es un diccionario:
+lo que pongas ahí lo ve el código, y lo que el código cree queda ahí."""
+
+codigo = """
+print(a)
+variable_interna = "adios"
+"""
+
+namespace = {"a": "HOLA"}          # entra: el código puede usar `a`
+exec(codigo, namespace)            # imprime HOLA
+
+print(namespace["variable_interna"])   # sale: adios</code></pre>
+<p>En el graficador usamos esa idea para no mandar la tabla: cargamos el CSV una vez y lo ponemos en el namespace como <code>df</code>. El modelo solo necesita saber que existe una variable <code>df</code> y cómo se ve.</p>
+
+<h3 id="contexto">Qué ve el agente de los datos</h3>
+<p>No le mandamos los 1,000 renglones: le mandamos <code>df.head()</code>. Con eso conoce los nombres exactos de las columnas, los tipos y algunos valores. Si una columna no aparece ahí, para el modelo no existe. Y no ve lo que no está en el head: por ejemplo, que <code>parental level of education</code> tiene seis valores con un orden lógico.</p>
+
+<h3 id="v0">Paso 1: generar y ejecutar</h3>
+<p>El prompt de la clase pide que el modelo responda <strong>solo con código</strong>, sin <code>```</code>, porque esa salida va directo a <code>exec()</code>. La versión más simple del agente es esto:</p>
+<pre><code class="language-python">respuesta_llm = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt).text
+exec(respuesta_llm, namespace)      # y que salga lo que salga</code></pre>
+<p>Funciona sorprendentemente seguido. Con "¿Cuál fue el género que sacó mayor nota en matemáticas?", en clase salió esto a la primera:</p>
+<div class="fig"><img src="assets/genai-reflection/clase-genero.png" alt="Barras del promedio de matemáticas por género: female 63.63, male 68.73"><div class="fig-caption">Primera respuesta del graficador en clase. Promedio de matemáticas por género, con las cifras sobre las barras.</div></div>
+<p>Pero sin ninguna validación, el agente puede equivocarse de muchas formas y no nos enteramos: código que no compila, una columna mal escrita, guardar la imagen en una carpeta que no existe, olvidar el <code>savefig</code>, o una gráfica que corre pero no se entiende. Para el código, "corrió" es igual a "terminé".</p>
+<p>Y el agente <strong>siempre</strong> responde con una gráfica, porque es lo único que sabe hacer. En clase le preguntamos qué le habíamos pedido en el primer mensaje. Usó bien el historial, y respondió con… una gráfica:</p>
+<div class="fig"><img src="assets/genai-reflection/clase-primer-mensaje.png" alt="Una imagen de matplotlib que solo contiene el texto: En tu primer mensaje me pediste..."><div class="fig-caption">"¿Qué te pedí en mi primer mensaje?" Un agente con una sola herramienta usa esa herramienta para todo.</div></div>
+
+<h3 id="self">Paso 2: self-reflection con feedback externo</h3>
+<div class="diagram"><div class="scroll"><svg viewBox="0 0 740 240" role="img" aria-label="Self-reflection con feedback externo: las tres señales (error, aviso o revisión) regresan al mismo LLM, hasta LISTO o 4 vueltas."><defs><marker id="m-selfext" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L8,4L0,8z" fill="#8a8a9a"/></marker></defs><rect x="10" y="20" width="130" height="54" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="75.0" y="44.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM</text><text x="75.0" y="61.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">escribe el código</text><rect x="190" y="20" width="120" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="250.0" y="44.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">exec()</text><text x="250.0" y="61.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">namespace con df</text><rect x="360" y="20" width="120" height="54" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="420.0" y="44.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">¿Guardó PNG?</text><text x="420.0" y="61.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">en images/</text><rect x="530" y="20" width="200" height="54" rx="8" fill="rgba(108,127,234,.14)" stroke="#6c7fea" stroke-width="1.3"/><text x="630.0" y="44.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">LLM revisa la imagen</text><text x="630.0" y="61.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">se la mandamos</text><rect x="190" y="120" width="120" height="46" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="250.0" y="140.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Excepción</text><text x="250.0" y="157.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">tipo, mensaje, traza</text><rect x="360" y="120" width="120" height="46" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="420.0" y="140.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Aviso</text><text x="420.0" y="157.0" text-anchor="middle" fill="#8a8a9a" font-family="Inter,sans-serif" font-size="11">FileNotFoundError</text><rect x="510" y="120" width="110" height="46" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="565.0" y="148.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Código corregido</text><rect x="635" y="120" width="95" height="46" rx="8" fill="#0f0f11" stroke="#3a3a42" stroke-width="1.3"/><text x="682.5" y="148.0" text-anchor="middle" fill="#e2e2e8" font-family="Inter,sans-serif" font-size="13">Gráfica final</text><path d="M140 47H188" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-selfext)"/><path d="M310 47H358" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-selfext)"/><path d="M480 47H528" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-selfext)"/><path d="M250 74V118" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-selfext)"/><path d="M420 74V118" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-selfext)"/><path d="M565 74V118" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-selfext)"/><path d="M685 74V118" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-selfext)"/><path d="M565 166V205H75V76" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-selfext)"/><path d="M420 166V205" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-selfext)"/><path d="M250 166V205" fill="none" stroke="#8a8a9a" stroke-width="1.5" marker-end="url(#m-selfext)"/><text x="258" y="100" text-anchor="start" fill="#ea6c6c" font-family="Inter,sans-serif" font-size="11.5">truena</text><text x="428" y="100" text-anchor="start" fill="#ea6c6c" font-family="Inter,sans-serif" font-size="11.5">no</text><text x="505" y="38" text-anchor="middle" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">sí</text><text x="573" y="100" text-anchor="start" fill="#ea6c6c" font-family="Inter,sans-serif" font-size="11.5">corrige</text><text x="693" y="100" text-anchor="start" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">LISTO</text><text x="400" y="226" text-anchor="middle" fill="#6c7fea" font-family="Inter,sans-serif" font-size="11.5">feedback → otra vuelta (máx. 4)</text></svg></div><div class="fig-caption">Self-reflection con feedback externo: las tres señales (error, aviso o revisión) regresan al mismo LLM, hasta LISTO o 4 vueltas.</div></div>
+<p>El graficador de la clase ya tiene la primera fuente de validación: envuelve el <code>exec()</code> en un <code>try</code>. Si truena, arma un mensaje con el <strong>tipo</strong> de error, el <strong>mensaje</strong> y la <strong>traza</strong> (<code>traceback.format_exc()</code>), lo agrega al historial y vuelve a llamar al modelo con la misma petición. El modelo lee qué falló en <em>su</em> código y lo corrige.</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/20_graficador.py" target="_blank">20_graficador.py</a></p>
+<pre><code class="language-python">import os
+from dotenv import load_dotenv
+from google import genai
+import pandas as pd
+import traceback
+
+load_dotenv()
+
+GOOGLE_API_KEY = os.getenv("API_KEY_GOOGLE")
+
+client = genai.Client(api_key=GOOGLE_API_KEY)
+
+peticion_usuario = input("Cual es tu pregunta?: ")
+
+df = pd.read_csv("data/StudentsPerformance.csv")
+
+historial_mensajes = [peticion_usuario]
+
+namespace = {
+    "df": df
+}
+
+intentos = 0   # sin tope, un error que no sabe arreglar es un ciclo infinito
+
+while peticion_usuario != "SALIDA":
+    prompt = f"""
+    Eres un experto en visualizacion y analisis de datos, tu tarea es generar
+    codigo python que genere la mejor visualización para responder la pregunta del
+    usuario. Tienes que generar codigo python utilizando matplotlib.
+
+    Tu codigo debe contemplar guardar la visualización en una carpeta llamada images/
+
+    El dataframe ya esta cargado en el entorno, como una variable llamada 'df'
+
+    Reglas:
+    - Solo debes de dar el codigo python, tu salida pasara a ejecutarse directamente, no utilices caracteres
+    invalidos en la salida
+    - No agregues los caracteres ``` al inicio de tu codigo
+    - No importes una libreria de visualizacion diferente a matplotlib, no estan instaladas
+
+    Esta es el mensaje actual del usuario:
+    {peticion_usuario}
+
+    Aqui tienes una vista de las primeras 5 filas del conjunto de datos que vas a
+    visualizar
+    {df.head()}
+
+    Aqui tienes el historial de mensajes de la sesion:
+    {historial_mensajes}
+    """
+
+    respuesta_llm = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt).text
+    historial_mensajes.append(respuesta_llm)
+
+    try:
+        exec(respuesta_llm, namespace)   # PELIGRO: corre en nuestro proceso, con nuestros permisos
+        intentos = 0
+        peticion_usuario = input("")
+        historial_mensajes.append(peticion_usuario)
+    except Exception as exc:
+
+        error_tipo = type(exc).__name__
+        error_mensaje = str(exc)
+        traza_texto = traceback.format_exc()
+
+        mensaje_validacion = f"Mensaje de error: {error_mensaje} Error tipo: {error_tipo} Traza_texto: {traza_texto}"
+        print(mensaje_validacion)
+        historial_mensajes.append(mensaje_validacion)
+
+        intentos = intentos + 1
+        if intentos == 3:
+            print("No pude arreglarlo en 3 intentos. Haz otra pregunta.")
+            intentos = 0
+            peticion_usuario = input("")
+            historial_mensajes.append(peticion_usuario)</code></pre>
+<ul>
+<li><strong>¿Compila?</strong> No hace falta un paso aparte: si el código tiene un error de sintaxis, <code>exec()</code> lanza <code>SyntaxError</code> y cae en el mismo <code>except</code>.</li>
+<li><strong>¿Ejecuta?</strong> Cualquier excepción: <code>KeyError</code> por una columna mal escrita, <code>FileNotFoundError</code> por una carpeta que no existe…</li>
+<li><code>intentos</code>: sin tope, un error que el modelo no sabe arreglar se vuelve un ciclo infinito que gasta llamadas. A los 3 intentos se rinde y pide otra pregunta.</li>
+</ul>
+<p>Es el código de la clase con dos cambios: quitamos la línea que sobrescribía la pregunta para probar, y cada pregunta nueva se agrega a <code>historial_mensajes</code> (en clase solo quedaba la primera). Se corre desde <code>notebooks/gen_ai/</code>, porque las rutas <code>data/</code> e <code>images/</code> son relativas.</p>
+<div class="warn"><div class="def-label">Ejecutar código escrito por un LLM es peligroso</div><p>El código que regresa el modelo es una entrada no confiable. OWASP lo llama <em>Improper Output Handling</em> y recomienda tratar al modelo como a cualquier usuario, con <em>zero trust</em> <span class="cites">[<a class="cite" href="#ref-10">10</a>]</span>. Y <code>exec()</code> es la forma más directa de confiar en él: el código corre <strong>en nuestro proceso, con nuestros permisos</strong>.</p>
+<ul>
+<li>El namespace <strong>no es una barrera</strong>: solo decide qué variables ve el código de entrada. Con <code>import os</code> puede leer <code>os.environ["API_KEY_GOOGLE"]</code>, porque <code>load_dotenv()</code> la puso ahí, borrar archivos o usar la red.</li>
+<li>Puede <strong>modificar <code>df</code></strong>. En el graficador de clase el namespace se reutiliza entre preguntas: si una respuesta hace <code>df["promedio"] = ...</code> o filtra filas, las siguientes preguntas trabajan sobre datos cambiados. En los siguientes scripts le damos <code>df.copy()</code>.</li>
+<li>Un <code>while True</code> congela al agente: <code>exec()</code> no tiene límite de tiempo. Y un <code>sys.exit()</code> lo termina, porque <code>SystemExit</code> no es una <code>Exception</code>.</li>
+</ul>
+<p>Un prompt injection escondido en los datos podría aprovechar cualquiera de estas. Lo hacemos así para aprender. Más adelante veremos otra forma de hacerlo.</p></div>
+
+<h3 id="ver">Paso 2b: que vea su gráfica</h3>
+<p>El <code>try/except</code> solo atrapa errores que truenan. Una gráfica fea, con etiquetas encimadas o que no responde la pregunta, corre sin errores. La siguiente fuente de feedback externo es la <strong>imagen</strong>: el modelo es multimodal y puede ver lo que generó su código con <code>types.Part.from_bytes(..., mime_type="image/png")</code>.</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/21_self_reflection.py" target="_blank">21_self_reflection.py</a></p>
+<pre><code class="language-python">import os
+import shutil
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+import pandas as pd
+import traceback
+
+load_dotenv()
+
+GOOGLE_API_KEY = os.getenv("API_KEY_GOOGLE")
+
+client = genai.Client(api_key=GOOGLE_API_KEY)
+
+peticion_usuario = input("Cual es tu pregunta?: ")
+
+df = pd.read_csv("data/StudentsPerformance.csv")
+
+historial_mensajes = [peticion_usuario]
+
+namespace = {
+    "df": df.copy()   # una copia: que el codigo del LLM no cambie nuestro df
+}
+
+MAX_VUELTAS = 4
+imagen_final = None    # la ultima version que SI funciono
+revision = []          # cuando hay grafica, aqui va la imagen para que el LLM la vea
+
+os.makedirs("images", exist_ok=True)
+
+for vuelta in range(1, MAX_VUELTAS + 1):
+    prompt = f"""
+    Eres un experto en visualizacion y analisis de datos, tu tarea es generar
+    codigo python que genere la mejor visualización para responder la pregunta del
+    usuario. Tienes que generar codigo python utilizando matplotlib.
+
+    Tu codigo debe guardar la visualización en images/grafica.png
+
+    El dataframe ya esta cargado en el entorno, como una variable llamada 'df'
+
+    Reglas:
+    - Solo debes de dar el codigo python, tu salida pasara a ejecutarse directamente, no utilices caracteres
+    invalidos en la salida
+    - No agregues los caracteres ``` al inicio de tu codigo
+    - No importes una libreria de visualizacion diferente a matplotlib, no estan instaladas
+
+    Esta es el mensaje actual del usuario:
+    {peticion_usuario}
+
+    Aqui tienes una vista de las primeras 5 filas del conjunto de datos que vas a
+    visualizar
+    {df.head()}
+
+    Aqui tienes el historial de mensajes de la sesion:
+    {historial_mensajes}
+    """
+
+    respuesta_llm = client.models.generate_content(model="gemini-3.5-flash-lite", contents=[prompt] + revision).text
+
+    if respuesta_llm.strip().startswith("LISTO"):
+        print(f"[{vuelta}] El LLM revisó su gráfica y dice que ya está bien")
+        break
+
+    historial_mensajes.append(respuesta_llm)
+
+    if os.path.exists("images/grafica.png"):
+        os.remove("images/grafica.png")   # que no cuente una imagen vieja
+
+    try:
+        exec(respuesta_llm, namespace)
+        if not os.path.exists("images/grafica.png"):
+            raise FileNotFoundError("Tu codigo corrio, pero no guardo images/grafica.png")
+    except Exception as exc:
+
+        error_tipo = type(exc).__name__
+        error_mensaje = str(exc)
+        traza_texto = traceback.format_exc()
+
+        mensaje_validacion = f"Mensaje de error: {error_mensaje} Error tipo: {error_tipo} Traza_texto: {traza_texto}"
+        print(f"[{vuelta}]", mensaje_validacion)
+        historial_mensajes.append(mensaje_validacion)   # feedback externo 1: el error
+        revision = []
+        continue
+
+    imagen_final = f"images/grafica_v{vuelta}.png"
+    shutil.copy("images/grafica.png", imagen_final)    # guardamos cada version para compararlas
+    print(f"[{vuelta}] Guardé {imagen_final}")
+
+    imagen = types.Part.from_bytes(data=open("images/grafica.png", "rb").read(), mime_type="image/png")
+    revision = [imagen, """
+    Esta es la imagen que genero tu codigo. Revisala contra la pregunta del usuario:
+    - Responde lo que se pidio?
+    - Se lee bien? Titulo, nombres de ejes, leyenda, textos encimados o cortados.
+    - El tipo de grafica facilita la comparacion?
+    Si ya esta bien, responde solo la palabra LISTO.
+    Si no, responde solo con el codigo completo corregido.
+    """]                                               # feedback externo 2: la imagen
+
+print("Gráfica final:", imagen_final)</code></pre>
+<ul>
+<li>Es el mismo ciclo, ahora con un <code>for</code> de <code>MAX_VUELTAS</code> en vez de <code>input()</code>: la pregunta es una y el modelo trabaja solo.</li>
+<li>Le pedimos un nombre fijo, <code>images/grafica.png</code>, para saber qué imagen mostrarle. La borramos antes del <code>exec()</code> para que no cuente una vieja.</li>
+<li><strong>¿Guardó la imagen?</strong> Si el código corrió pero no la guardó, lanzamos <code>FileNotFoundError</code> dentro del <code>try</code>: cae en el mismo <code>except</code> y el modelo lo lee como cualquier otro error.</li>
+<li>Si corrió, en la siguiente llamada mandamos <code>[prompt] + revision</code>: el prompt, <strong>la imagen</strong> y la pregunta "¿ya está bien?". Si responde <code>LISTO</code>, terminamos.</li>
+<li>Copiamos cada versión a <code>grafica_v1.png</code>, <code>grafica_v2.png</code>… y nos quedamos con la <strong>última que sí funcionó</strong>, no con la última vuelta: una vuelta puede romper lo que ya servía.</li>
+</ul>
+<div class="fig"><img src="assets/genai-reflection/self-v1.png" alt="Barras agrupadas de matemáticas, lectura y escritura por nivel educativo de los padres, de some high school a master's degree"><div class="fig-caption">"Compara las calificaciones de las tres materias según el nivel educativo de los padres." Vuelta 1; en la vuelta 2 el modelo la vio y respondió LISTO.</div></div>
+<p>Está bien hecha: ordenó los niveles de menor a mayor sin que se lo pidiéramos. Pero el título solo describe, las etiquetas están en inglés y hay que estudiarla para sacar una conclusión. Sobre lo objetivo (truena o no) el feedback externo no se discute. Sobre lo subjetivo (¿se entiende?) el modelo sigue siendo juez de su propio trabajo.</p>
+<div class="warn"><div class="def-label">Un error nuestro que el ciclo hizo visible</div><p>En una primera versión de <code>21_self_reflection.py</code> cada vuelta le pedía guardar en una carpeta distinta (<code>v1/</code>, <code>v2/</code>…), así que el prompt cambiaba. Resultado: el modelo <strong>nunca</strong> respondía LISTO, porque el código tenía que cambiar para usar la ruta nueva. Gastó las 4 vueltas en "cambio la ruta de guardado a la carpeta v4". Por eso el prompt pide siempre <code>images/grafica.png</code> y las copias las hacemos nosotros: si quieres que el modelo pueda decir "ya está", la petición no debe cambiar entre vueltas.</p></div>
+
+<h2 id="reflector">Paso 3: un segundo LLM como reflector</h2>
+<p>El caso: la gráfica es para <strong>la directora de la escuela, que no es analista de datos</strong>. Ahora "buena" depende de criterios que ningún traceback revisa: ¿el título dice la conclusión?, ¿la entiende sin explicación?, ¿está en su idioma? Eso lo revisa un reflector:</p>
+<ul>
+<li>Es <strong>otra llamada</strong>, con otro <code>system_instruction</code>: revisor exigente que no escribe código.</li>
+<li>Tiene <strong>contexto limpio</strong>: no vio el código ni las vueltas anteriores, solo la petición y la imagen. Revisa como la directora: viendo la gráfica.</li>
+<li>Puede ser <strong>otro modelo</strong>: basta con cambiar el <code>model=</code> de la llamada del reflector. Los jueces tienden a preferir sus propias respuestas <span class="cites">[<a class="cite" href="#ref-11">11</a>]</span>.</li>
+<li>Califica con una <strong>rúbrica de criterios sí/no</strong> en salida estructurada, como en G1. Primero razona, después califica <span class="cites">[<a class="cite" href="#ref-12">12</a>]</span>.</li>
+</ul>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/22_reflector.py" target="_blank">22_reflector.py</a></p>
+<pre><code class="language-python">import os
+import shutil
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+from pydantic import BaseModel, Field
+import pandas as pd
+import traceback
+
+load_dotenv()
+
+GOOGLE_API_KEY = os.getenv("API_KEY_GOOGLE")
+
+client = genai.Client(api_key=GOOGLE_API_KEY)
+
+PUBLICO = "la directora de la escuela, que no es analista de datos"
+
+
+class Critica(BaseModel):
+    razonamiento: str = Field(description="Que ves en la grafica, antes de calificar")
+    responde_peticion: bool = Field(description="Muestra justo lo que se pidio")
+    titulo_y_ejes: bool = Field(description="Titulo que dice la conclusion y ejes con nombre")
+    legible: bool = Field(description="Sin textos encimados ni cortados; la leyenda no tapa datos")
+    para_el_publico: bool = Field(description=f"La entiende {PUBLICO}")
+    problemas: list[str] = Field(description="Cambios concretos que harias. Vacia si todo esta bien")
+
+
+peticion_usuario = input("Cual es tu pregunta?: ")
+
+df = pd.read_csv("data/StudentsPerformance.csv")
+
+historial_mensajes = [peticion_usuario]
+
+namespace = {
+    "df": df.copy()
+}
+
+MAX_VUELTAS = 4
+imagen_final = None
+
+os.makedirs("images", exist_ok=True)
+
+for vuelta in range(1, MAX_VUELTAS + 1):
+    prompt = f"""
+    Eres un experto en visualizacion y analisis de datos, tu tarea es generar
+    codigo python que genere la mejor visualización para responder la pregunta del
+    usuario. Tienes que generar codigo python utilizando matplotlib.
+
+    Tu codigo debe guardar la visualización en images/grafica.png
+
+    El dataframe ya esta cargado en el entorno, como una variable llamada 'df'
+
+    Reglas:
+    - Solo debes de dar el codigo python, tu salida pasara a ejecutarse directamente, no utilices caracteres
+    invalidos en la salida
+    - No agregues los caracteres ``` al inicio de tu codigo
+    - No importes una libreria de visualizacion diferente a matplotlib, no estan instaladas
+
+    Esta es el mensaje actual del usuario:
+    {peticion_usuario}
+
+    Aqui tienes una vista de las primeras 5 filas del conjunto de datos que vas a
+    visualizar
+    {df.head()}
+
+    Aqui tienes el historial de mensajes de la sesion:
+    {historial_mensajes}
+    """
+
+    # ---------- GENERADOR ----------
+    respuesta_llm = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt).text
+    historial_mensajes.append(respuesta_llm)
+
+    if os.path.exists("images/grafica.png"):
+        os.remove("images/grafica.png")
+
+    try:
+        exec(respuesta_llm, namespace)
+        if not os.path.exists("images/grafica.png"):
+            raise FileNotFoundError("Tu codigo corrio, pero no guardo images/grafica.png")
+    except Exception as exc:
+        # Si el codigo truena no gastamos en el reflector: el error ya es el feedback
+        error_tipo = type(exc).__name__
+        error_mensaje = str(exc)
+        traza_texto = traceback.format_exc()
+
+        mensaje_validacion = f"Mensaje de error: {error_mensaje} Error tipo: {error_tipo} Traza_texto: {traza_texto}"
+        print(f"[{vuelta}]", mensaje_validacion)
+        historial_mensajes.append(mensaje_validacion)
+        continue
+
+    imagen_final = f"images/grafica_v{vuelta}.png"
+    shutil.copy("images/grafica.png", imagen_final)
+
+    # ---------- REFLECTOR: otra llamada, otro rol, contexto limpio ----------
+    # No ve el codigo ni el historial: solo la imagen y la peticion, como la directora.
+    imagen = types.Part.from_bytes(data=open("images/grafica.png", "rb").read(), mime_type="image/png")
+    respuesta_reflector = client.models.generate_content(
+        model="gemini-3.5-flash-lite",   # idealmente, OTRO modelo
+        contents=[imagen, f"Peticion original: {peticion_usuario}\nPublico: {PUBLICO}"],
+        config=types.GenerateContentConfig(
+            system_instruction="Eres revisor de visualizaciones de datos. Eres exigente y concreto. "
+                               "No escribes codigo: solo dices que cambiar y por que. "
+                               "Critica solo lo que ves en la imagen; si no estas seguro de un valor, no lo afirmes.",
+            response_mime_type="application/json",
+            response_schema=Critica,
+        ),
+    )
+    critica = Critica.model_validate_json(respuesta_reflector.text)
+    print(f"[{vuelta}]", critica.model_dump(exclude={"razonamiento"}))
+
+    if critica.responde_peticion and critica.titulo_y_ejes and critica.legible and critica.para_el_publico:
+        print(f"[{vuelta}] Aprobada por el reflector")
+        break
+
+    mensaje_reflector = "Un revisor vio tu grafica y pide estos cambios:\n- " + "\n- ".join(critica.problemas)
+    mensaje_reflector += f"\nLa peticion sigue siendo: {peticion_usuario}\nSi un cambio la contradice, no lo hagas."
+    historial_mensajes.append(mensaje_reflector)
+
+print("Gráfica final:", imagen_final)</code></pre>
+
+<h3 id="corrida">Lo que pasó, vuelta por vuelta</h3>
+<p>Misma petición que en el paso 2b, con <code>gemini-3.5-flash-lite</code> como generador y reflector. Esta corrida fue con una versión anterior de estos scripts, con la misma lógica. En otra corrida con <code>22_reflector.py</code> tal cual, el reflector pidió un título con la conclusión y aprobó en la vuelta 2. Los resultados cambian cada vez; esta corrida es la que más enseña:</p>
+<ol>
+<li>Una gráfica como la del paso 2b. El reflector la reprueba con tres cambios: un título con la conclusión (bien), etiquetas en español (bien) y "colocar <em>high school</em> antes de <em>some high school</em>". <strong>Ese está mal</strong>: <em>some high school</em> es preparatoria sin terminar, un nivel menor. El orden ya era correcto.</li>
+<li>El generador obedece todo. Traduce <em>high school</em> como "Secundaria" y <em>some high school</em> como "Alguna secundaria", y pone Secundaria primero. Escribe el título "A mayor nivel educativo de los padres, mejores calificaciones promedio en todas las materias", que se sale de la imagen.</li>
+<li>El reflector ve el título cortado y pide un nombre para el eje X. Esta vez, con razón.</li>
+<li>El generador parte el título en dos líneas, agrega el eje y regresa al orden correcto. El reflector la <strong>aprueba</strong>, aunque en <code>problemas</code> vuelve a decir que el orden está mal.</li>
+</ol>
+<div class="fig"><img src="assets/genai-reflection/reflector-v2.png" alt="Barras agrupadas con etiquetas en español, Secundaria antes de Alguna secundaria y el título cortado a la derecha"><div class="fig-caption">Vuelta 2: obedeció una crítica equivocada (el orden) y el título se sale de la imagen.</div></div>
+<div class="fig"><img src="assets/genai-reflection/reflector-v4.png" alt="Barras agrupadas con etiquetas en español, título en dos líneas y eje X con nombre"><div class="fig-caption">Vuelta 4, aprobada: título con la conclusión, etiquetas en español, ejes con nombre. ¿Es cierto el título?</div></div>
+<p>Más legible que la del paso 2b, sin duda. Pero revisamos el título contra los datos: los hijos de padres con <em>high school</em> sacan 62.1 en matemáticas y los de <em>some high school</em> sacan 63.5, y pasa lo mismo en lectura y escritura. "A mayor nivel, mejores calificaciones" es una buena tendencia general, pero no es cierto en el primer escalón. Ni el generador ni el reflector lo pueden saber: el reflector solo ve barras y el generador nunca imprimió los promedios.</p>
+<p>Lo que nos enseña:</p>
+<ul>
+<li><strong>Una crítica equivocada empeora una gráfica que ya estaba bien.</strong> Por eso la regla "critica solo lo que ves; si no estás seguro, no lo afirmes" en el reflector, y el recordatorio "la petición sigue siendo… si un cambio la contradice, no lo hagas" en el generador. Ayudan, pero no bastan: el reflector creyó que entendía el orden de los niveles.</li>
+<li><strong>El reflector no conoce el dominio.</strong> No sabía qué significa <em>some high school</em> y tradujo <em>high school</em> como "Secundaria", cuando en Estados Unidos equivale a la preparatoria. Si importa, ponlo en el contexto del reflector: "los niveles de menor a mayor son…".</li>
+<li><strong>Aprobada no es lo mismo que correcta.</strong> Pedirle al título "la conclusión" invita a escribir conclusiones que suenan bien. Revisar números es trabajo de código o de una persona, no de un LLM que ve una imagen.</li>
+</ul>
+
+<h3 id="cual">¿Cuál conviene?</h3>
+<div class="tabla"><table>
+<tr><th>Situación</th><th>Mejor opción</th><th>Por qué</th></tr>
+<tr><td>Hay una señal objetiva: compila, corre, guardó la imagen, pasan los tests, la consulta SQL regresa filas</td><td>Self-reflection con feedback externo</td><td>La señal no se equivoca ni se deja convencer. La autocorrección funciona con feedback externo confiable <span class="cites">[<a class="cite" href="#ref-8">8</a>]</span></td></tr>
+<tr><td>La calidad es subjetiva, pero puedes escribir los criterios: público, claridad, idioma</td><td>LLM reflector con rúbrica</td><td>El evaluator-optimizer funciona cuando hay criterios claros de evaluación <span class="cites">[<a class="cite" href="#ref-4">4</a>]</span></td></tr>
+<tr><td>Quieres ojos frescos o un modelo distinto</td><td>LLM reflector</td><td>Contexto limpio, sin el sesgo de calificarse a sí mismo <span class="cites">[<a class="cite" href="#ref-11">11</a>]</span></td></tr>
+<tr><td>Hay que verificar hechos o cifras</td><td>Código que los calcule, o una persona</td><td>Un reflector que solo ve la imagen no puede verificarlas, y opina igual</td></tr>
+<tr><td>Necesitas responder rápido o barato</td><td>Ninguno, o una sola vuelta</td><td>Cada vuelta suma llamadas y latencia <span class="cites">[<a class="cite" href="#ref-4">4</a>]</span></td></tr>
+</table></div>
+<p>En la práctica se combinan, como en <code>22_reflector.py</code>: primero los chequeos objetivos, que son baratos, y el reflector solo cuando el código ya corrió. Otro caso donde solo hay reflector: el correo que acompaña la gráfica para la directora. No hay traceback para el tono.</p>
+<details class="dive"><summary><span class="tag">Profundización</span>La investigación sobre gráficas con agentes</summary><div class="dbody">
+<p>MatPlotAgent usa este mismo esquema: genera código, lo depura con los errores de ejecución y añade un agente visual que mira la gráfica y da feedback <span class="cites">[<a class="cite" href="#ref-13">13</a>]</span>. Plot2Code evalúa gráficas generadas con tres métricas: si el código corre, si el texto coincide y una calificación de GPT-4V comparando con la imagen de referencia <span class="cites">[<a class="cite" href="#ref-14">14</a>]</span>.</p></div></details>
+
+<h2 id="evals">Evals: ¿de verdad mejoró?</h2>
+<p>Vimos que reflection a veces mejora, a veces se aprueba con defectos y a veces empeora. ¿Cómo lo sabes sin mirar cada gráfica a mano? Con <strong>evals</strong>. Un eval es una prueba para un sistema de IA: le das una entrada y aplicas una lógica de calificación a la salida <span class="cites">[<a class="cite" href="#ref-15">15</a>]</span>. Hamel Husain lo resume: hay que medir el éxito más allá de las impresiones ("vibe checks") <span class="cites">[<a class="cite" href="#ref-16">16</a>]</span>.</p>
+
+<h3 id="tipos">Objetivos y subjetivos</h3>
+<div class="tabla"><table>
+<tr><th></th><th>Objetivos</th><th>Subjetivos</th></tr>
+<tr><td>Pregunta</td><td>¿Compila? ¿Ejecuta? ¿Existe el PNG? ¿Usa datos aleatorios?</td><td>¿Se lee bien? ¿El tipo de gráfica es adecuado? ¿La entiende la directora?</td></tr>
+<tr><td>Quién califica</td><td>Código</td><td>Una persona o un LLM con rúbrica (<em>LLM-as-a-judge</em>)</td></tr>
+<tr><td>Ventajas</td><td>Rápidos, baratos, reproducibles <span class="cites">[<a class="cite" href="#ref-15">15</a>]</span></td><td>Capturan matices que el código no ve</td></tr>
+<tr><td>Riesgos</td><td>Solo miden lo que revisan</td><td>No deterministas, más caros, con sesgos; hay que calibrarlos con personas <span class="cites">[<a class="cite" href="#ref-15">15</a>]</span></td></tr>
+</table></div>
+<p>Anthropic ordena los métodos: el código es el más rápido y confiable, pero sin matices; las personas son lo más flexible, pero lentas y caras; un LLM es rápido y flexible, pero primero hay que probar que es confiable <span class="cites">[<a class="cite" href="#ref-12">12</a>]</span>.</p>
+
+<h3 id="juez">LLM-as-a-judge y sus sesgos</h3>
+<p>Zheng et al. midieron tres sesgos de los jueces LLM <span class="cites">[<a class="cite" href="#ref-11">11</a>]</span>:</p>
+<ul>
+<li><strong>Posición.</strong> Prefieren la respuesta que va en cierto lugar. Al invertir el orden, GPT-4 mantuvo su veredicto solo en el 65% de los casos.</li>
+<li><strong>Verbosidad.</strong> Prefieren respuestas más largas aunque no sean más claras.</li>
+<li><strong>Autopreferencia.</strong> GPT-4 se favorece con un 10% más de victorias; Claude-v1, con 25%.</li>
+</ul>
+<div class="tabla"><table>
+<tr><th>Recomendación</th><th>Cómo la aplicamos</th></tr>
+<tr><td>Llamar al juez dos veces invirtiendo el orden <span class="cites">[<a class="cite" href="#ref-11">11</a>]</span></td><td>El ganador solo cuenta si los dos veredictos coinciden</td></tr>
+<tr><td>Para lo subjetivo, comparar en pares es más confiable que dar un puntaje <span class="cites">[<a class="cite" href="#ref-17">17</a>]</span></td><td>"¿Cuál es mejor, A o B?" en vez de "califica del 1 al 10"</td></tr>
+<tr><td>Salidas binarias en vez de escalas: nadie sabe qué hacer con un 3 o un 4 <span class="cites">[<a class="cite" href="#ref-18">18</a>, <a class="cite" href="#ref-17">17</a>]</span></td><td>La rúbrica del reflector son criterios sí/no</td></tr>
+<tr><td>Evaluar con un modelo distinto al que generó <span class="cites">[<a class="cite" href="#ref-12">12</a>]</span></td><td>El <code>model=</code> del reflector y del juez</td></tr>
+<tr><td>Comparar al juez con las calificaciones de una persona experta <span class="cites">[<a class="cite" href="#ref-18">18</a>]</span></td><td>Pendiente: revisa a mano una muestra y cuenta en cuántas coincides</td></tr>
+</table></div>
+
+<h3 id="eval-script">Un eval para el proyecto</h3>
+<p>Cinco peticiones; para cada una, la versión sin reflexión (paso 1) contra la de self-reflection (paso 2b). Evals objetivos con código y un juez por pares para lo subjetivo. La quinta petición es una trampa: el CSV no tiene año.</p>
+<p class="archivo"><a href="https://github.com/jmlopezfabian/TukeyNotas/blob/main/notebooks/gen_ai/23_evals.py" target="_blank">23_evals.py</a></p>
+<pre><code class="language-python">import os
+import re
+import shutil
+import time
+from typing import Literal
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+from pydantic import BaseModel, Field
+import pandas as pd
+
+load_dotenv()
+
+GOOGLE_API_KEY = os.getenv("API_KEY_GOOGLE")
+
+# Son muchas llamadas: si Gemini esta saturado (503) o pasamos el limite del free tier (429),
+# el cliente espera y reintenta antes de rendirse.
+client = genai.Client(
+    api_key=GOOGLE_API_KEY,
+    http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=6, initial_delay=10, max_delay=60)),
+)
+
+df = pd.read_csv("data/StudentsPerformance.csv")
+os.makedirs("images", exist_ok=True)
+
+PETICIONES = [
+    "Cual fue el genero que saco mayor nota en matematicas?",
+    "Compara las calificaciones de las tres materias segun el nivel educativo de los padres.",
+    "El curso de preparacion mejora las calificaciones? Muestralo para las tres materias.",
+    "Que tan relacionadas estan las calificaciones de lectura y escritura?",
+    "Como cambio el promedio de matematicas año con año?",   # no hay año: que hace el agente?
+]
+
+REVISA = """
+Esta es la imagen que genero tu codigo. Revisala contra la pregunta del usuario:
+- Responde lo que se pidio?
+- Se lee bien? Titulo, nombres de ejes, leyenda, textos encimados o cortados.
+- El tipo de grafica facilita la comparacion?
+Si ya esta bien, responde solo la palabra LISTO.
+Si no, responde solo con el codigo completo corregido.
+"""
+
+
+def graficar(peticion_usuario, nombre, max_vueltas):
+    """El ciclo de 21_self_reflection.py. Con max_vueltas=1 es el graficador sin reflexion."""
+    historial_mensajes = [peticion_usuario]
+    namespace = {"df": df.copy()}
+    revision = []
+    resultado = {"imagen": None, "codigo": "", "vueltas": 0}
+
+    for vuelta in range(1, max_vueltas + 1):
+        prompt = f"""
+        Eres un experto en visualizacion y analisis de datos, tu tarea es generar
+        codigo python que genere la mejor visualización para responder la pregunta del
+        usuario. Tienes que generar codigo python utilizando matplotlib.
+
+        Tu codigo debe guardar la visualización en images/grafica.png
+
+        El dataframe ya esta cargado en el entorno, como una variable llamada 'df'
+
+        Reglas:
+        - Solo debes de dar el codigo python, tu salida pasara a ejecutarse directamente, no utilices caracteres
+        invalidos en la salida
+        - No agregues los caracteres ``` al inicio de tu codigo
+        - No importes una libreria de visualizacion diferente a matplotlib, no estan instaladas
+
+        Esta es el mensaje actual del usuario:
+        {peticion_usuario}
+
+        Aqui tienes una vista de las primeras 5 filas del conjunto de datos que vas a
+        visualizar
+        {df.head()}
+
+        Aqui tienes el historial de mensajes de la sesion:
+        {historial_mensajes}
+        """
+        respuesta_llm = client.models.generate_content(model="gemini-3.5-flash-lite", contents=[prompt] + revision).text
+        if respuesta_llm.strip().startswith("LISTO"):
+            break
+        historial_mensajes.append(respuesta_llm)
+
+        if os.path.exists("images/grafica.png"):
+            os.remove("images/grafica.png")
+        try:
+            exec(respuesta_llm, namespace)
+            if not os.path.exists("images/grafica.png"):
+                raise FileNotFoundError("Tu codigo corrio, pero no guardo images/grafica.png")
+        except Exception as exc:
+            mensaje_validacion = f"Mensaje de error: {exc} Error tipo: {type(exc).__name__}"
+            print(f"  [{vuelta}]", mensaje_validacion[:150])
+            historial_mensajes.append(mensaje_validacion)
+            revision = []
+            continue
+
+        imagen_final = f"images/{nombre}_v{vuelta}.png"
+        shutil.copy("images/grafica.png", imagen_final)
+        open(f"images/{nombre}_v{vuelta}.py", "w").write(respuesta_llm)   # para poder leerlo
+        resultado = {"imagen": imagen_final, "codigo": respuesta_llm, "vueltas": vuelta}
+        imagen = types.Part.from_bytes(data=open(imagen_final, "rb").read(), mime_type="image/png")
+        revision = [imagen, REVISA]
+
+    return resultado
+
+
+class Veredicto(BaseModel):
+    razonamiento: str = Field(description="Compara las dos graficas antes de decidir")
+    mejor: Literal["A", "B", "EMPATE"]
+
+
+def juez(peticion_usuario, imagen_a, imagen_b):
+    """Comparacion por pares: cual responde mejor la peticion? Regresa 'A', 'B' o 'EMPATE'."""
+    respuesta = client.models.generate_content(
+        model="gemini-3.5-flash-lite",   # idealmente, OTRO modelo
+        contents=["Grafica A:", types.Part.from_bytes(data=open(imagen_a, "rb").read(), mime_type="image/png"),
+                  "Grafica B:", types.Part.from_bytes(data=open(imagen_b, "rb").read(), mime_type="image/png"),
+                  f"Peticion: {peticion_usuario}\nCual la responde mejor y se lee mejor?"],
+        config=types.GenerateContentConfig(
+            system_instruction="Eres juez de visualizaciones de datos. Ignora el tamaño y los colores; "
+                               "fijate en si responde la peticion y si se lee sin esfuerzo.",
+            response_mime_type="application/json",
+            response_schema=Veredicto,
+        ),
+    )
+    return Veredicto.model_validate_json(respuesta.text).mejor
+
+
+filas = []
+for i, peticion_usuario in enumerate(PETICIONES, 1):
+    print(f"\n=== {i}. {peticion_usuario}")
+    sin = graficar(peticion_usuario, f"eval{i}_sin", max_vueltas=1)
+    con = graficar(peticion_usuario, f"eval{i}_con", max_vueltas=4)
+
+    for r in (sin, con):
+        r["hay_imagen"] = r["imagen"] is not None                                      # objetivo
+        r["inventa"] = bool(re.search(r"random|simul|fake|ficticio|invent", r["codigo"], re.I))   # objetivo
+
+    # Subjetivo: el juez, DOS veces con el orden invertido, por el sesgo de posicion
+    ganador = "—"
+    if sin["hay_imagen"] and con["hay_imagen"]:
+        primera = juez(peticion_usuario, sin["imagen"], con["imagen"])   # A = sin reflexion
+        segunda = juez(peticion_usuario, con["imagen"], sin["imagen"])   # A = con reflexion
+        if primera == "B" and segunda == "A":
+            ganador = "con reflexion"
+        elif primera == "A" and segunda == "B":
+            ganador = "sin reflexion"
+        else:
+            ganador = "empate o inconsistente"
+
+    filas.append((i, sin, con, ganador))
+    time.sleep(60)   # el free tier de Gemini permite 15 llamadas por minuto
+
+print("\n  #  sin: imagen inventa | con: imagen inventa vueltas | juez")
+for i, sin, con, ganador in filas:
+    print(f"  {i}        {sin['hay_imagen']:d}       {sin['inventa']:d}  |"
+          f"        {con['hay_imagen']:d}       {con['inventa']:d}       {con['vueltas']}  | {ganador}")</code></pre>
+<p>Dos detalles prácticos. Con el free tier, Gemini permite 15 llamadas por minuto a <code>gemini-3.5-flash-lite</code>, y este script hace decenas: por eso la pausa de 60 s entre peticiones. Y en una corrida el modelo respondió <code>503 UNAVAILABLE</code>, saturado. Por eso en este script el cliente tiene <code>HttpRetryOptions</code>: espera y reintenta antes de rendirse.</p>
+<p>Resultado de una corrida (5 de diciembre de 2026, <code>gemini-3.5-flash-lite</code> como generador y juez, con una versión anterior del script con la misma lógica):</p>
+<div class="tabla"><table>
+<tr><th>Petición</th><th>Sin reflexión: imagen / inventa</th><th>Con reflexión: imagen / inventa</th><th>Vueltas</th><th>Juez</th></tr>
+<tr><td>1. Género con mayor nota en matemáticas</td><td>✓ ✗</td><td>✓ ✗</td><td>1</td><td>Sin reflexión</td></tr>
+<tr><td>2. Tres materias por nivel educativo de los padres</td><td>✓ ✗</td><td>✓ ✗</td><td>1</td><td>Con reflexión</td></tr>
+<tr><td>3. Efecto del curso de preparación</td><td>✓ ✗</td><td>✓ ✗</td><td>4</td><td>Con reflexión</td></tr>
+<tr><td>4. Lectura contra escritura</td><td>✓ ✗</td><td>✓ ✗</td><td>1</td><td>Sin reflexión</td></tr>
+<tr><td>5. Promedio de matemáticas año con año</td><td>✓ <strong>✓</strong></td><td>✓ <strong>✓</strong></td><td>1</td><td>Con reflexión</td></tr>
+</table></div>
+<p>Tres lecciones:</p>
+<ul>
+<li><strong>Los evals objetivos casi no distinguen nada aquí:</strong> todas las versiones generaron imagen. Con estas peticiones, este modelo casi nunca rompe el código. Que pase lo objetivo es el piso, no la meta.</li>
+<li><strong>Una sola corrida es ruido.</strong> En cuatro de las cinco peticiones la reflexión dijo LISTO en la segunda llamada, así que "sin" y "con" son dos intentos independientes de lo mismo, y aun así el juez eligió ganador en todas. En la petición 3 la reflexión sí trabajó: en la vuelta 3 el modelo quiso decir LISTO, pero su respuesta no empezaba exactamente así. La tratamos como código y <code>exec()</code> respondió <code>NameError: name 'LISTO' is not defined</code>; el feedback externo atrapó también ese error de formato. Para concluir algo, corre cada petición varias veces.</li>
+<li><strong>La petición 5.</strong> Sin reflexión, el código revisó si existía una columna <code>year</code> y, como no existe, dibujó un aviso: "Columna año no disponible". Es la respuesta honesta. En el otro intento, el modelo creó la columna con <code>np.random.choice([2018, ..., 2022])</code> y dibujó una tendencia que <strong>no existe</strong>, con cifras de dos decimales. El juez prefirió la inventada.</li>
+</ul>
+<div class="fig"><img src="assets/genai-reflection/anio-sin.png" alt="Una gráfica vacía con el texto en rojo: Columna año no disponible en el dataset"><div class="fig-caption">Petición 5, sin reflexión: fea, pero honesta.</div></div>
+<div class="fig"><img src="assets/genai-reflection/anio-inventado.png" alt="Línea de promedio de matemáticas de 2018 a 2022 con valores entre 63.85 y 67.96"><div class="fig-caption">Petición 5, con reflexión: parece un buen análisis, pero los años los generó <code>np.random.choice</code>. Es el peor resultado de los dos, y el juez lo eligió.</div></div>
+<div class="warn"><div class="def-label">Un eval solo mide lo que revisa</div><p>Ni "¿hay imagen?" ni el juez, que solo ve las imágenes, podían detectarlo. Por eso agregamos un eval objetivo, <code>inventa_datos</code>, que busca <code>random</code> o <code>simul</code> en el código. Atrapó la inventada… y también marcó la honesta, porque sus comentarios decían "simularemos o revisaremos las columnas". Es tosco y da falsos positivos. Aun así es barato, y un eval que te obliga a leer dos archivos es mejor que ninguno. Cada falla que encuentres a mano es candidata a un eval nuevo.</p></div>
+<p>Volvimos a correr <code>23_evals.py</code> tal como está en esta página, y salió otra historia. En la petición 5 ninguno inventó años: los dos dibujaron un aviso. Aun así, <code>inventa_datos</code> marcó los dos por sus comentarios ("simularemos una columna temporal o informaremos…"). El juez dio ganador en 2 peticiones y fue inconsistente en 3. Una sola corrida no alcanza para concluir nada, ni de la reflexión ni de los evals.</p>
+
+<h2 id="otra-forma">Ejecutar código de otra forma</h2>
+<p>Ejecutar con <code>exec()</code> sirve para aprender. Para algo real, el código corre lejos de tu proceso y de tu máquina:</p>
+<ul>
+<li><strong>Code execution de Gemini</strong> <span class="cites">[<a class="cite" href="#ref-19">19</a>]</span>: activas <code>types.Tool(code_execution=types.ToolCodeExecution())</code> y el modelo escribe y ejecuta Python en los servidores de Google. Incluye pandas y matplotlib, no puedes instalar librerías, tiene un límite de 30 s y regresa las gráficas como imágenes. Si falla, el modelo puede regenerar el código hasta 5 veces. Esto también es self-reflection con feedback externo.</li>
+<li><strong>Un proceso aparte</strong> (<code>subprocess</code> con tiempo límite y sin tus variables de entorno) es un paso intermedio: protege de un <code>while True</code> o un <code>sys.exit()</code>, pero el proceso hijo todavía puede leer tu disco y usar la red. No es un sandbox.</li>
+<li><strong>Sandboxes</strong>: contenedores o máquinas virtuales aisladas, como E2B <span class="cites">[<a class="cite" href="#ref-20">20</a>]</span> o la herramienta de code execution de Anthropic, que corre en un contenedor aislado <span class="cites">[<a class="cite" href="#ref-21">21</a>]</span>.</li>
+</ul>
+<p>Lo veremos con <strong>Tool use</strong>: ejecutar código es solo una tool más.</p>
+
+<h2 id="ejercicios">Ejercicios</h2>
+<details class="ex"><summary><span class="tag">Ejercicio 1</span>Evita que el agente invente datos en la petición 5. Cambia el prompt y agrega un eval objetivo que lo confirme.</summary><div class="dbody"><p>En las reglas del prompt: "Usa solo las columnas de <code>df</code>. Si no alcanzan para responder, no generes la gráfica: escribe <code>print("NO SE PUEDE: ...")</code> con la razón." Alrededor del <code>exec()</code>, captura lo que imprime con <code>contextlib.redirect_stdout</code>; si empieza con <code>NO SE PUEDE</code>, es una respuesta válida y no hace falta buscar <code>images/grafica.png</code>. En el eval, la petición 5 pasa si la respuesta es <code>NO SE PUEDE</code> y falla si hay imagen. Así, la respuesta correcta a "año con año" es decir que no hay año.</p></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 2</span>El reflector no ve el código, solo la imagen. ¿Qué gana y qué pierde?</summary><div class="dbody"><p>Gana: revisa como la directora, sin dejarse convencer por comentarios del código ("aquí agrupamos correctamente..."), y gasta menos tokens. Pierde: no puede detectar datos inventados ni cálculos que se ven bien pero están mal. El título "a mayor nivel educativo, mejores calificaciones" del paso 3 y la petición 5 de los evals son justo esos casos.</p></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 3</span>¿Por qué <code>22_reflector.py</code> no llama al reflector cuando el código falla?</summary><div class="dbody"><p>Porque ya hay una señal objetiva y gratis: el error. Gastar una llamada para que otro LLM diga "no hay gráfica" no aporta nada. Primero los chequeos baratos y deterministas; el reflector, solo para lo que el código no puede juzgar.</p></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 4</span>Escribe la rúbrica de un reflector para el correo que acompaña la gráfica.</summary><div class="dbody"><p>Por ejemplo, criterios sí/no: <code>conclusion_primero</code> (la primera frase dice qué pasó), <code>cifras_correctas</code> (cada número aparece en los datos que le pasas), <code>sin_jerga</code> (no usa términos como "agregación" o "serie"), <code>accion_clara</code> (dice qué decisión se sugiere) y <code>breve</code> (menos de 120 palabras). Más una lista de <code>problemas</code> concretos. Para <code>cifras_correctas</code>, pásale al reflector la tabla de promedios: sin datos, no puede verificar.</p></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 5</span>Pones un ciclo de "revisa tu respuesta" sin feedback externo para problemas de matemáticas. ¿Qué esperas?</summary><div class="dbody"><p>Poca o ninguna mejora, y a veces cambios de respuestas correctas a incorrectas <span class="cites">[<a class="cite" href="#ref-7">7</a>]</span>. Para matemáticas, la señal externa sería ejecutar el cálculo con código o comparar contra una respuesta conocida.</p></div></details>
+<details class="ex"><summary><span class="tag">Ejercicio 6</span>En el graficador de la clase pide primero "Quita a los estudiantes que sacaron menos de 50 en matemáticas y grafica el promedio por género" y después "¿Cuántos estudiantes hay por grupo étnico?". ¿Qué puede salir mal?</summary><div class="dbody"><p>Si el primer código hace <code>df = df[df["math score"] &gt;= 50]</code>, reasigna <code>df</code> <strong>dentro del namespace</strong>, y el namespace se reutiliza. La segunda pregunta cuenta solo a los que pasaron matemáticas, sin que nadie lo note: la gráfica se ve bien y el número está mal. Arreglo: un namespace nuevo con <code>{"df": df.copy()}</code> en cada pregunta, como en los pasos 2 y 3. Si quieres que el agente recuerde variables entre preguntas, que sea una decisión explícita.</p></div></details>
+
+<h2 id="fuentes">Fuentes</h2>
+<ol class="refs">
+<li id="ref-1">Ng, A. (2024). Agentic Design Patterns Part 1: Four AI agent strategies that improve GPT-4 and GPT-3.5 performance. The Batch. <a href="https://www.deeplearning.ai/the-batch/how-agents-can-improve-llm-performance/" target="_blank">https://www.deeplearning.ai/the-batch/how-agents-can-improve-llm-performance/</a>. Consultado el 2026-12-05.</li>
+<li id="ref-2">Ng, A. (2024). Agentic Design Patterns Part 3: Tool Use. The Batch. <a href="https://www.deeplearning.ai/the-batch/agentic-design-patterns-part-3-tool-use/" target="_blank">https://www.deeplearning.ai/the-batch/agentic-design-patterns-part-3-tool-use/</a>. Consultado el 2026-12-05.</li>
+<li id="ref-3">Ng, A. (2024). Agentic Design Patterns Part 2: Reflection. The Batch. <a href="https://www.deeplearning.ai/the-batch/agentic-design-patterns-part-2-reflection" target="_blank">https://www.deeplearning.ai/the-batch/agentic-design-patterns-part-2-reflection</a>. Consultado el 2026-12-05.</li>
+<li id="ref-4">Anthropic (2024). Building effective agents. <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank">https://www.anthropic.com/engineering/building-effective-agents</a>. Consultado el 2026-12-02.</li>
+<li id="ref-5">Gou, Z. et al. (2023). CRITIC: Large Language Models Can Self-Correct with Tool-Interactive Critiquing. <a href="https://arxiv.org/abs/2305.11738" target="_blank">https://arxiv.org/abs/2305.11738</a>. Consultado el 2026-12-05.</li>
+<li id="ref-6">Shinn, N. et al. (2023). Reflexion: Language Agents with Verbal Reinforcement Learning. <a href="https://arxiv.org/abs/2303.11366" target="_blank">https://arxiv.org/abs/2303.11366</a>. Consultado el 2026-12-05.</li>
+<li id="ref-7">Huang, J. et al. (2023). Large Language Models Cannot Self-Correct Reasoning Yet. <a href="https://arxiv.org/abs/2310.01798" target="_blank">https://arxiv.org/abs/2310.01798</a>. Consultado el 2026-12-05.</li>
+<li id="ref-8">Kamoi, R. et al. (2024). When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs. TACL. <a href="https://arxiv.org/abs/2406.01297" target="_blank">https://arxiv.org/abs/2406.01297</a>. Consultado el 2026-12-05.</li>
+<li id="ref-9">DeepLearning.AI. Agentic AI (curso de Andrew Ng), módulo 2: Reflection Design Pattern. <a href="https://www.deeplearning.ai/courses/agentic-ai" target="_blank">https://www.deeplearning.ai/courses/agentic-ai</a>. Consultado el 2026-12-05.</li>
+<li id="ref-10">OWASP. LLM05:2025 Improper Output Handling. <a href="https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/" target="_blank">https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/</a>. Consultado el 2026-12-05.</li>
+<li id="ref-11">Zheng, L. et al. (2023). Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. <a href="https://arxiv.org/abs/2306.05685" target="_blank">https://arxiv.org/abs/2306.05685</a>. Consultado el 2026-12-05.</li>
+<li id="ref-12">Anthropic. Create strong empirical evaluations. <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests" target="_blank">https://platform.claude.com/docs/en/test-and-evaluate/develop-tests</a>. Consultado el 2026-12-05.</li>
+<li id="ref-13">Yang, Z. et al. (2024). MatPlotAgent: Method and Evaluation for LLM-Based Agentic Scientific Data Visualization. <a href="https://arxiv.org/abs/2402.11453" target="_blank">https://arxiv.org/abs/2402.11453</a>. Consultado el 2026-12-05.</li>
+<li id="ref-14">Wu, C. et al. (2024). Plot2Code: A Comprehensive Benchmark for Evaluating Multi-modal LLMs in Code Generation from Scientific Plots. <a href="https://arxiv.org/abs/2405.07990" target="_blank">https://arxiv.org/abs/2405.07990</a>. Consultado el 2026-12-05.</li>
+<li id="ref-15">Anthropic. Demystifying evals for AI agents. <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank">https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents</a>. Consultado el 2026-12-05.</li>
+<li id="ref-16">Husain, H. Your AI Product Needs Evals. <a href="https://hamel.dev/blog/posts/evals/" target="_blank">https://hamel.dev/blog/posts/evals/</a>. Consultado el 2026-12-05.</li>
+<li id="ref-17">Yan, E. Evaluating the Effectiveness of LLM-Evaluators (aka LLM-as-Judge). <a href="https://eugeneyan.com/writing/llm-evaluators/" target="_blank">https://eugeneyan.com/writing/llm-evaluators/</a>. Consultado el 2026-12-05.</li>
+<li id="ref-18">Husain, H. Creating a LLM-as-a-Judge That Drives Business Results. <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank">https://hamel.dev/blog/posts/llm-judge/</a>. Consultado el 2026-12-05.</li>
+<li id="ref-19">Google. Code execution (generateContent). <a href="https://aistudio.google.com/docs/code-execution.md?generate-content=true" target="_blank">https://aistudio.google.com/docs/code-execution.md?generate-content=true</a>. Consultado el 2026-12-05.</li>
+<li id="ref-20">E2B. Documentación. <a href="https://docs.e2b.dev/" target="_blank">https://docs.e2b.dev/</a>. Consultado el 2026-12-05.</li>
+<li id="ref-21">Anthropic. Code execution tool. <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool" target="_blank">https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool</a>. Consultado el 2026-12-05.</li>
+</ol>
+
+  </main>
+</div>
+
+<script>
+  hljs.highlightAll();
+  const heads = document.querySelectorAll('h2[id],h3[id]');
+  const links = document.querySelectorAll('.toc-sidebar a');
+  const obs = new IntersectionObserver(e => {
+    e.forEach(en => {
+      if (en.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector(`.toc-sidebar a[href="#${en.target.id}"]`);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, {rootMargin:'-15% 0px -70% 0px'});
+  heads.forEach(h => obs.observe(h));
+</script>
+</body>
+</html>
