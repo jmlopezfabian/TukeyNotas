@@ -1,0 +1,100 @@
+name: Suggest Exercises
+
+# Cuando se agrega o actualiza una nota, manda su texto a TukeyLab. Allí el
+# agente de TukeyExercises propone ejercicios verificados que llegan a la bandeja
+# Admin > Sugerencias; nada se publica solo. Usa los mismos secretos que
+# notify-changes.yml.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/*.html'
+
+jobs:
+  suggest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Send changed notes to TukeyLab
+        env:
+          WEBHOOK_URL: ${{ secrets.DS_EXERCISES_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.DS_EXERCISES_WEBHOOK_SECRET }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ] || [ -z "$WEBHOOK_SECRET" ]; then
+            echo "::warning::DS_EXERCISES_WEBHOOK_URL/SECRET no configurados; se omite."
+            exit 0
+          fi
+
+          # Igual que notify-changes.yml: compara todo el push.
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            BASE=$BEFORE
+          else
+            BASE=$(git rev-parse HEAD~1)
+          fi
+
+          send_suggestion() {
+            local file=$1
+            local change_type=$2
+            local module_name message sha payload response http_code body
+            module_name=$(basename "$file" .html)
+            message=$(git log -1 --no-merges --format=%s "$BASE..HEAD" -- "$file")
+            message=${message:-$COMMIT_MSG}
+            sha=$(git log -1 --format=%H "$BASE..HEAD" -- "$file")
+            sha=${sha:-$GITHUB_SHA}
+
+            # Texto plano de la nota (sin <script>/<style>, con saltos en bloques).
+            python3 - "$file" > note.txt <<'PY'
+          import html, re, sys
+          t = open(sys.argv[1], encoding="utf-8").read()
+          t = re.sub(r"<(script|style)\b[\s\S]*?</\1>", "", t, flags=re.I)
+          t = re.sub(r"<(br|/p|/div|/h[1-6]|/li|/pre|/tr)\b[^>]*>", "\n", t, flags=re.I)
+          t = html.unescape(re.sub(r"<[^>]+>", "", t))
+          t = re.sub(r"[ \t]+", " ", t)
+          print(re.sub(r"\n\s*\n+", "\n\n", t).strip()[:80000])
+          PY
+
+            echo "Suggesting: $module_name ($change_type)"
+            payload=$(jq -n \
+              --arg module_name "$module_name" \
+              --arg change_type "$change_type" \
+              --arg file_path "$file" \
+              --arg commit_sha "$sha" \
+              --arg commit_message "$message" \
+              --rawfile note_text note.txt \
+              '{module_name: $module_name, change_type: $change_type, file_path: $file_path, commit_sha: $commit_sha, commit_message: $commit_message, note_text: $note_text}')
+
+            # El endpoint responde 202 al instante y genera en segundo plano.
+            # Es idempotente por (archivo, commit), así que reintentar es seguro.
+            response=$(curl -s -L --connect-timeout 10 --max-time 60 --retry 3 --retry-all-errors \
+              -w "\n%{http_code}" \
+              -X POST "$WEBHOOK_URL/suggestions/webhook" \
+              -H "Content-Type: application/json" \
+              -H "X-Webhook-Secret: $WEBHOOK_SECRET" \
+              --data-binary "$payload")
+            http_code=$(echo "$response" | tail -n 1)
+            body=$(echo "$response" | sed '$d')
+            if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
+              echo "OK ($http_code): $module_name — $body"
+            else
+              echo "::error::failed to suggest for $module_name — HTTP $http_code — $body"
+              return 1
+            fi
+          }
+
+          ADDED=$(git diff --name-only --diff-filter=A "$BASE" HEAD -- 'docs/*.html')
+          MODIFIED=$(git diff --name-only --diff-filter=M "$BASE" HEAD -- 'docs/*.html')
+
+          failed=0
+          for f in $ADDED; do
+            send_suggestion "$f" "new" || failed=1
+          done
+          for f in $MODIFIED; do
+            send_suggestion "$f" "update" || failed=1
+          done
+          exit $failed
